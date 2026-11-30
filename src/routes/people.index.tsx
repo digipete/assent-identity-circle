@@ -2,8 +2,8 @@ import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { BackLink, Main, NotificationBanner, StatusTag, SummaryList, useFlash, WarningText } from "@/components/govuk";
 import { setFlash } from "@/domain/actions";
-import { computeProgress, DOCUMENT_LABELS, formatDate, fullName, isRequired, progressSentence, rolesText, ROUTE_LABELS } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { computeProgress, DOCUMENT_LABELS, formatDate, fullName, isRequired, progressSentence, REFERENCE_TYPE_LABELS, rolesText, ROUTE_LABELS } from "@/domain/logic";
+import { getActiveCase, getCaseParticipants, usePrototype } from "@/domain/store";
 import type { Participant } from "@/domain/types";
 import { pageHead } from "@/lib/meta";
 
@@ -37,10 +37,11 @@ function PeoplePage() {
   const s = usePrototype();
   const clear = useCallback(() => setFlash(null), []);
   const flash = useFlash(s.flash, clear);
-  if (!s.case) return <Navigate to="/transfer" />;
-  const c = s.case;
-  const progress = computeProgress(s.participants);
-  const coordinator = s.participants.find((p) => p.id === c.coordinatorParticipantId);
+  const c = getActiveCase(s);
+  if (!c) return <Navigate to="/transfer" />;
+  const participants = getCaseParticipants(s, c.id);
+  const progress = computeProgress(participants);
+  const coordinator = participants.find((p) => p.id === c.coordinatorParticipantId);
   const coordinatorDone = coordinator && (coordinator.verificationStatus === "verified" || coordinator.verificationStatus === "another_route");
   const gated = s.journeyMode === "B" && !coordinatorDone;
 
@@ -74,9 +75,16 @@ function PeoplePage() {
             </NotificationBanner>
           )}
           <span className="govuk-caption-l">
-            {c.propertyAddress.line1}, {c.propertyAddress.postcode} · Reference {c.reference}
+            {c.propertyAddress ? `${c.propertyAddress.line1}, ${c.propertyAddress.postcode} · ` : ""}
+            {REFERENCE_TYPE_LABELS[c.referenceType]}: {c.reference}
           </span>
           <h1 className="govuk-heading-l">People involved in this property transfer</h1>
+          {c.referenceType === "prototype_reference" && (
+            <p className="govuk-body-s">
+              <strong>{c.reference}</strong> is a provisional reference created by this prototype, not an official HM
+              Land Registry application reference.
+            </p>
+          )}
           <p className="govuk-body">
             Add the people involved in the transfer. You can then invite anyone who needs to prove their identity.
           </p>
@@ -101,7 +109,7 @@ function PeoplePage() {
         </div>
       )}
 
-      {s.participants.length === 0 && !gated && (
+      {participants.length === 0 && !gated && (
         <div className="govuk-grid-row">
           <div className="govuk-grid-column-two-thirds">
             <p className="govuk-body">You have not added anyone yet.</p>
@@ -118,7 +126,7 @@ function PeoplePage() {
         </div>
       )}
 
-      {s.participants.length > 0 && (
+      {participants.length > 0 && (
         <>
           <p className="govuk-body govuk-!-font-weight-bold" aria-live="polite">
             {progressSentence(progress)}
@@ -146,7 +154,7 @@ function PeoplePage() {
                 </tr>
               </thead>
               <tbody className="govuk-table__body">
-                {s.participants.map((p) => (
+                {participants.map((p) => (
                   <tr className="govuk-table__row" key={p.id}>
                     <th scope="row" className="govuk-table__header">{nameCell(p)}</th>
                     <td className="govuk-table__cell">{rolesText(p.roles)}</td>
@@ -167,7 +175,7 @@ function PeoplePage() {
           </div>
 
           <div className="app-mobile-only">
-            {s.participants.map((p) => (
+            {participants.map((p) => (
               <div className="govuk-summary-card" key={p.id}>
                 <div className="govuk-summary-card__title-wrapper">
                   <h2 className="govuk-summary-card__title">{fullName(p)}{p.isCoordinator ? " (you)" : ""}</h2>

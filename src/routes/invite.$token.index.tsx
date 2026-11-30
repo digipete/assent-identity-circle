@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Details, Main, SummaryList } from "@/components/govuk";
 import { markInvitationOpened } from "@/domain/actions";
 import { fullName, rolesText } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { getCaseById, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 import { InvalidInvitation } from "@/components/InvalidInvitation";
 
@@ -22,8 +22,17 @@ function InviteLanding() {
   }, [token, inv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = inv && s.participants.find((x) => x.id === inv.participantId);
-  if (!inv || !p || !s.case) return <InvalidInvitation />;
-  const coordinator = s.participants.find((x) => x.id === s.case?.coordinatorParticipantId);
+  const c = inv ? getCaseById(s, inv.caseId) : null;
+  if (!inv || !p || !c) return <InvalidInvitation />;
+  const coordinator = s.participants.find((x) => x.id === c.coordinatorParticipantId);
+  const isOperational = c.createdBy === "operational";
+  const name = fullName(p);
+  const rows = [
+    { key: c.referenceType === "application_reference" ? "Application reference" : "Property transfer reference", value: c.reference },
+    { key: "Invited by", value: isOperational ? "HM Land Registry" : coordinator ? fullName(coordinator) : "The person managing this property transfer" },
+  ];
+  if (name) rows.push({ key: "Your name", value: name });
+  if (p.roles.length > 0) rows.push({ key: "Your recorded role", value: rolesText(p.roles) });
 
   if (p.verificationStatus === "verified")
     return (
@@ -36,16 +45,13 @@ function InviteLanding() {
   return (
     <Main>
       <h1 className="govuk-heading-l">You've been invited to prove your identity</h1>
-      <p className="govuk-body">Someone has added you as a person involved in a property transfer.</p>
+      <p className="govuk-body">
+        {isOperational
+          ? "HM Land Registry has asked you to prove your identity for an Assent property transfer application."
+          : "Someone has added you as a person involved in a property transfer."}
+      </p>
       <p className="govuk-body">You need to prove your identity before the identity-check stage can be completed.</p>
-      <SummaryList
-        rows={[
-          { key: "Property transfer reference", value: s.case.reference },
-          { key: "Invited by", value: coordinator ? fullName(coordinator) : "The person managing this property transfer" },
-          { key: "Your name", value: fullName(p) },
-          { key: "Your recorded role", value: rolesText(p.roles) },
-        ]}
-      />
+      <SummaryList rows={rows} />
       <h2 className="govuk-heading-m">What happens next</h2>
       <p className="govuk-body">
         You'll sign in or create a GOV.UK One Login and prove your identity, usually with photo ID such as a passport or

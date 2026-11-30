@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BackLink, Main, SummaryList } from "@/components/govuk";
 import { chooseAlternativeRoute, track } from "@/domain/actions";
 import { formatDate } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { getCaseById, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 import { InvalidInvitation } from "@/components/InvalidInvitation";
 
@@ -19,8 +19,10 @@ function Outcome() {
   const navigate = useNavigate();
   const inv = s.invitations.find((i) => i.token === token && i.status !== "cancelled");
   const p = inv && s.participants.find((x) => x.id === inv.participantId);
-  if (!inv || !p) return <InvalidInvitation />;
+  const c = inv ? getCaseById(s, inv.caseId) : null;
+  if (!inv || !p || !c) return <InvalidInvitation />;
   const self = inv.selfService;
+  const isOperational = c.createdBy === "operational";
 
   const returnLink = self ? (
     <p className="govuk-body">
@@ -40,7 +42,11 @@ function Outcome() {
           sent with the paper Assent application.
         </p>
         <p className="govuk-body">
-          {self ? "This will be shown on your list of people involved." : "The person who invited you will see that you're using another way."}
+          {self
+            ? "This will be shown on your list of people involved."
+            : isOperational
+              ? "HM Land Registry will see that you're proving your identity another way."
+              : "The person who invited you will see that you're using another way."}
         </p>
         {returnLink}
       </Main>
@@ -84,7 +90,7 @@ function Outcome() {
           <div className="govuk-panel__body">
             Reference
             <br />
-            <strong>{s.case?.reference}</strong>
+            <strong>{c.reference}</strong>
           </div>
         </div>
         <p className="govuk-body">You've completed your identity check.</p>
@@ -96,7 +102,11 @@ function Outcome() {
         />
         <p className="govuk-body">
           The result has been added to the identity-check record for this property transfer.{" "}
-          {self ? "" : "The person managing this property transfer can now see that your identity check is complete."}
+          {self
+            ? ""
+            : isOperational
+              ? "HM Land Registry can now see that your identity check is complete."
+              : "The person managing this property transfer can now see that your identity check is complete."}
         </p>
         <p className="govuk-body">You do not need to prove anyone else's identity.</p>
         <div className="govuk-inset-text">

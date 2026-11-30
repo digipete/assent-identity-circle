@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { BackLink, Main, NotificationBanner, useFlash } from "@/components/govuk";
 import { setFlash } from "@/domain/actions";
 import { formatDateTime, fullName, rolesText } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { getActiveCase, getCaseInvitations, getCaseParticipants, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 
 export const Route = createFileRoute("/people/$id/invitation-preview")({
@@ -16,11 +16,13 @@ function Preview() {
   const s = usePrototype();
   const clear = useCallback(() => setFlash(null), []);
   const flash = useFlash(s.flash, clear);
-  const p = s.participants.find((x) => x.id === id);
-  const inv = [...s.invitations].reverse().find((i) => i.participantId === id && !i.selfService && i.status !== "cancelled");
-  if (!s.case || !p) return <Navigate to="/people" />;
+  const c = getActiveCase(s);
+  const participants = c ? getCaseParticipants(s, c.id) : [];
+  const p = participants.find((x) => x.id === id);
+  const inv = c ? [...getCaseInvitations(s, c.id)].reverse().find((i) => i.participantId === id && !i.selfService && i.status !== "cancelled") : undefined;
+  if (!c || !p) return <Navigate to="/people" />;
   if (!inv) return <Navigate to="/people/$id" params={{ id }} />;
-  const coordinator = s.participants.find((x) => x.id === s.case?.coordinatorParticipantId);
+  const coordinator = participants.find((x) => x.id === c.coordinatorParticipantId);
   const inviter = coordinator ? fullName(coordinator) : "The person managing this property transfer";
 
   return (
@@ -43,7 +45,7 @@ function Preview() {
           <strong>To:</strong> {p.email}
         </p>
         <p className="govuk-body-s">
-          <strong>Subject:</strong> Prove your identity for a property transfer – reference {s.case.reference}
+          <strong>Subject:</strong> Prove your identity for a property transfer – reference {c.reference}
         </p>
         <hr className="govuk-section-break govuk-section-break--m govuk-section-break--visible" />
         <p className="govuk-body">Dear {fullName(p)},</p>
@@ -55,7 +57,7 @@ function Preview() {
           HM Land Registry may need to confirm the identity of the people involved. You can prove your identity online
           using GOV.UK One Login. It usually takes about 10 minutes.
         </p>
-        <p className="govuk-body">Property transfer reference: <strong>{s.case.reference}</strong></p>
+        <p className="govuk-body">Property transfer reference: <strong>{c.reference}</strong></p>
         <p className="govuk-body">
           <Link to="/invite/$token" params={{ token: inv.token }} className="govuk-link">
             Prove your identity

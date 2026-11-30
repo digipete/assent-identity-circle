@@ -95,7 +95,9 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isInvitee = pathname.startsWith("/invite/");
+  const isOperational = pathname.startsWith("/operational");
   const isResearch = pathname.startsWith("/research");
+  const isEntry = pathname === "/";
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -113,23 +115,55 @@ function RootComponent() {
         <div className="govuk-width-container">
           <div className="govuk-service-navigation__container">
             <span className="govuk-service-navigation__service-name">
-              {isInvitee ? (
+              {isInvitee || isEntry ? (
                 <span className="govuk-service-navigation__text">Check identities for an Assent application</span>
+              ) : isOperational ? (
+                <Link to="/operational" className="govuk-service-navigation__link">
+                  Assent identity verification
+                </Link>
               ) : (
-                <Link to="/" className="govuk-service-navigation__link">
+                <Link to="/citizen" className="govuk-service-navigation__link">
                   Check identities for an Assent application
                 </Link>
               )}
             </span>
+            {isOperational && (
+              <nav className="govuk-service-navigation__wrapper" aria-label="Operational navigation">
+                <ul className="govuk-service-navigation__list">
+                  <li className="govuk-service-navigation__item">
+                    <Link to="/operational" className="govuk-service-navigation__link">
+                      Operational home
+                    </Link>
+                  </li>
+                  <li className="govuk-service-navigation__item">
+                    <Link to="/operational/find" className="govuk-service-navigation__link">
+                      Find a case
+                    </Link>
+                  </li>
+                  <li className="govuk-service-navigation__item">
+                    <Link to="/operational/quick-request" className="govuk-service-navigation__link">
+                      Quick request
+                    </Link>
+                  </li>
+                  <li className="govuk-service-navigation__item">
+                    <Link to="/" className="govuk-service-navigation__link">
+                      Switch role
+                    </Link>
+                  </li>
+                </ul>
+              </nav>
+            )}
           </div>
         </div>
       </section>
       <div className="govuk-width-container">
         <div className="govuk-phase-banner">
           <p className="govuk-phase-banner__content">
-            <strong className="govuk-tag govuk-phase-banner__content__tag">Beta</strong>
+            <strong className="govuk-tag govuk-phase-banner__content__tag">{isOperational ? "Prototype" : "Beta"}</strong>
             <span className="govuk-phase-banner__text">
-              This is a research prototype. Identity checks are simulated and no real emails are sent.
+              {isOperational
+                ? "Simulated HM Land Registry operational view for research. This is not real staff authentication. Identity checks are simulated and no real emails are sent."
+                : "This is a research prototype. Identity checks are simulated and no real emails are sent."}
             </span>
           </p>
         </div>
@@ -153,6 +187,13 @@ function RootComponent() {
                     Prototype research tools
                   </Link>
                 </li>
+                {!isInvitee && (
+                  <li className="govuk-footer__inline-list-item">
+                    <Link to="/" className="govuk-footer__link">
+                      Switch entry route
+                    </Link>
+                  </li>
+                )}
                 <li className="govuk-footer__inline-list-item">
                   <Link to="/other-ways" className="govuk-footer__link">
                     Other ways to prove your identity

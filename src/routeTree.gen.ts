@@ -10,11 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CitizenRouteImport } from './routes/citizen'
 import { Route as OtherWaysRouteImport } from './routes/other-ways'
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SummaryRouteImport } from './routes/summary'
 import { Route as TransferRouteImport } from './routes/transfer'
 import { Route as YourDetailsRouteImport } from './routes/your-details'
+import { Route as OperationalIndexRouteImport } from './routes/operational.index'
+import { Route as OperationalFindRouteImport } from './routes/operational.find'
+import { Route as OperationalQuickRequestRouteImport } from './routes/operational.quick-request'
+import { Route as OperationalStartRouteImport } from './routes/operational.start'
 import { Route as PeopleIndexRouteImport } from './routes/people.index'
 import { Route as PeopleAddRouteImport } from './routes/people.add'
 import { Route as InviteTokenIndexRouteImport } from './routes/invite.$token.index'
@@ -25,10 +30,23 @@ import { Route as PeopleIdEditRouteImport } from './routes/people.$id.edit'
 import { Route as PeopleIdInvitationPreviewRouteImport } from './routes/people.$id.invitation-preview'
 import { Route as PeopleIdInviteRouteImport } from './routes/people.$id.invite'
 import { Route as PeopleIdRemoveRouteImport } from './routes/people.$id.remove'
+import { Route as OperationalCasesCaseIdIndexRouteImport } from './routes/operational.cases.$caseId.index'
+import { Route as OperationalCasesCaseIdSummaryRouteImport } from './routes/operational.cases.$caseId.summary'
+import { Route as OperationalCasesCaseIdPeopleAddRouteImport } from './routes/operational.cases.$caseId.people.add'
+import { Route as OperationalCasesCaseIdPeoplePersonIdIndexRouteImport } from './routes/operational.cases.$caseId.people.$personId.index'
+import { Route as OperationalCasesCaseIdPeoplePersonIdEditRouteImport } from './routes/operational.cases.$caseId.people.$personId.edit'
+import { Route as OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRouteImport } from './routes/operational.cases.$caseId.people.$personId.invitation-preview'
+import { Route as OperationalCasesCaseIdPeoplePersonIdInviteRouteImport } from './routes/operational.cases.$caseId.people.$personId.invite'
+import { Route as OperationalCasesCaseIdPeoplePersonIdRemoveRouteImport } from './routes/operational.cases.$caseId.people.$personId.remove'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CitizenRoute = CitizenRouteImport.update({
+  id: '/citizen',
+  path: '/citizen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OtherWaysRoute = OtherWaysRouteImport.update({
@@ -54,6 +72,26 @@ const TransferRoute = TransferRouteImport.update({
 const YourDetailsRoute = YourDetailsRouteImport.update({
   id: '/your-details',
   path: '/your-details',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationalIndexRoute = OperationalIndexRouteImport.update({
+  id: '/operational/',
+  path: '/operational/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationalFindRoute = OperationalFindRouteImport.update({
+  id: '/operational/find',
+  path: '/operational/find',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationalQuickRequestRoute = OperationalQuickRequestRouteImport.update({
+  id: '/operational/quick-request',
+  path: '/operational/quick-request',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OperationalStartRoute = OperationalStartRouteImport.update({
+  id: '/operational/start',
+  path: '/operational/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PeopleIndexRoute = PeopleIndexRouteImport.update({
@@ -107,15 +145,68 @@ const PeopleIdRemoveRoute = PeopleIdRemoveRouteImport.update({
   path: '/people/$id/remove',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OperationalCasesCaseIdIndexRoute =
+  OperationalCasesCaseIdIndexRouteImport.update({
+    id: '/operational/cases/$caseId/',
+    path: '/operational/cases/$caseId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdSummaryRoute =
+  OperationalCasesCaseIdSummaryRouteImport.update({
+    id: '/operational/cases/$caseId/summary',
+    path: '/operational/cases/$caseId/summary',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeopleAddRoute =
+  OperationalCasesCaseIdPeopleAddRouteImport.update({
+    id: '/operational/cases/$caseId/people/add',
+    path: '/operational/cases/$caseId/people/add',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeoplePersonIdIndexRoute =
+  OperationalCasesCaseIdPeoplePersonIdIndexRouteImport.update({
+    id: '/operational/cases/$caseId/people/$personId/',
+    path: '/operational/cases/$caseId/people/$personId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeoplePersonIdEditRoute =
+  OperationalCasesCaseIdPeoplePersonIdEditRouteImport.update({
+    id: '/operational/cases/$caseId/people/$personId/edit',
+    path: '/operational/cases/$caseId/people/$personId/edit',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute =
+  OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRouteImport.update({
+    id: '/operational/cases/$caseId/people/$personId/invitation-preview',
+    path: '/operational/cases/$caseId/people/$personId/invitation-preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeoplePersonIdInviteRoute =
+  OperationalCasesCaseIdPeoplePersonIdInviteRouteImport.update({
+    id: '/operational/cases/$caseId/people/$personId/invite',
+    path: '/operational/cases/$caseId/people/$personId/invite',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const OperationalCasesCaseIdPeoplePersonIdRemoveRoute =
+  OperationalCasesCaseIdPeoplePersonIdRemoveRouteImport.update({
+    id: '/operational/cases/$caseId/people/$personId/remove',
+    path: '/operational/cases/$caseId/people/$personId/remove',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/citizen': typeof CitizenRoute
   '/other-ways': typeof OtherWaysRoute
   '/research': typeof ResearchRoute
   '/summary': typeof SummaryRoute
   '/transfer': typeof TransferRoute
   '/your-details': typeof YourDetailsRoute
+  '/operational/find': typeof OperationalFindRoute
+  '/operational/quick-request': typeof OperationalQuickRequestRoute
+  '/operational/start': typeof OperationalStartRoute
   '/people/add': typeof PeopleAddRoute
+  '/operational/': typeof OperationalIndexRoute
   '/people/': typeof PeopleIndexRoute
   '/invite/$token/one-login': typeof InviteTokenOneLoginRoute
   '/invite/$token/outcome': typeof InviteTokenOutcomeRoute
@@ -125,15 +216,28 @@ export interface FileRoutesByFullPath {
   '/people/$id/remove': typeof PeopleIdRemoveRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/people/$id/': typeof PeopleIdIndexRoute
+  '/operational/cases/$caseId/summary': typeof OperationalCasesCaseIdSummaryRoute
+  '/operational/cases/$caseId/': typeof OperationalCasesCaseIdIndexRoute
+  '/operational/cases/$caseId/people/add': typeof OperationalCasesCaseIdPeopleAddRoute
+  '/operational/cases/$caseId/people/$personId/edit': typeof OperationalCasesCaseIdPeoplePersonIdEditRoute
+  '/operational/cases/$caseId/people/$personId/invitation-preview': typeof OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute
+  '/operational/cases/$caseId/people/$personId/invite': typeof OperationalCasesCaseIdPeoplePersonIdInviteRoute
+  '/operational/cases/$caseId/people/$personId/remove': typeof OperationalCasesCaseIdPeoplePersonIdRemoveRoute
+  '/operational/cases/$caseId/people/$personId/': typeof OperationalCasesCaseIdPeoplePersonIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/citizen': typeof CitizenRoute
   '/other-ways': typeof OtherWaysRoute
   '/research': typeof ResearchRoute
   '/summary': typeof SummaryRoute
   '/transfer': typeof TransferRoute
   '/your-details': typeof YourDetailsRoute
+  '/operational/find': typeof OperationalFindRoute
+  '/operational/quick-request': typeof OperationalQuickRequestRoute
+  '/operational/start': typeof OperationalStartRoute
   '/people/add': typeof PeopleAddRoute
+  '/operational': typeof OperationalIndexRoute
   '/people': typeof PeopleIndexRoute
   '/invite/$token/one-login': typeof InviteTokenOneLoginRoute
   '/invite/$token/outcome': typeof InviteTokenOutcomeRoute
@@ -143,16 +247,29 @@ export interface FileRoutesByTo {
   '/people/$id/remove': typeof PeopleIdRemoveRoute
   '/invite/$token': typeof InviteTokenIndexRoute
   '/people/$id': typeof PeopleIdIndexRoute
+  '/operational/cases/$caseId/summary': typeof OperationalCasesCaseIdSummaryRoute
+  '/operational/cases/$caseId': typeof OperationalCasesCaseIdIndexRoute
+  '/operational/cases/$caseId/people/add': typeof OperationalCasesCaseIdPeopleAddRoute
+  '/operational/cases/$caseId/people/$personId/edit': typeof OperationalCasesCaseIdPeoplePersonIdEditRoute
+  '/operational/cases/$caseId/people/$personId/invitation-preview': typeof OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute
+  '/operational/cases/$caseId/people/$personId/invite': typeof OperationalCasesCaseIdPeoplePersonIdInviteRoute
+  '/operational/cases/$caseId/people/$personId/remove': typeof OperationalCasesCaseIdPeoplePersonIdRemoveRoute
+  '/operational/cases/$caseId/people/$personId': typeof OperationalCasesCaseIdPeoplePersonIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/citizen': typeof CitizenRoute
   '/other-ways': typeof OtherWaysRoute
   '/research': typeof ResearchRoute
   '/summary': typeof SummaryRoute
   '/transfer': typeof TransferRoute
   '/your-details': typeof YourDetailsRoute
+  '/operational/find': typeof OperationalFindRoute
+  '/operational/quick-request': typeof OperationalQuickRequestRoute
+  '/operational/start': typeof OperationalStartRoute
   '/people/add': typeof PeopleAddRoute
+  '/operational/': typeof OperationalIndexRoute
   '/people/': typeof PeopleIndexRoute
   '/invite/$token/one-login': typeof InviteTokenOneLoginRoute
   '/invite/$token/outcome': typeof InviteTokenOutcomeRoute
@@ -162,17 +279,30 @@ export interface FileRoutesById {
   '/people/$id/remove': typeof PeopleIdRemoveRoute
   '/invite/$token/': typeof InviteTokenIndexRoute
   '/people/$id/': typeof PeopleIdIndexRoute
+  '/operational/cases/$caseId/summary': typeof OperationalCasesCaseIdSummaryRoute
+  '/operational/cases/$caseId/': typeof OperationalCasesCaseIdIndexRoute
+  '/operational/cases/$caseId/people/add': typeof OperationalCasesCaseIdPeopleAddRoute
+  '/operational/cases/$caseId/people/$personId/edit': typeof OperationalCasesCaseIdPeoplePersonIdEditRoute
+  '/operational/cases/$caseId/people/$personId/invitation-preview': typeof OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute
+  '/operational/cases/$caseId/people/$personId/invite': typeof OperationalCasesCaseIdPeoplePersonIdInviteRoute
+  '/operational/cases/$caseId/people/$personId/remove': typeof OperationalCasesCaseIdPeoplePersonIdRemoveRoute
+  '/operational/cases/$caseId/people/$personId/': typeof OperationalCasesCaseIdPeoplePersonIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/citizen'
     | '/other-ways'
     | '/research'
     | '/summary'
     | '/transfer'
     | '/your-details'
+    | '/operational/find'
+    | '/operational/quick-request'
+    | '/operational/start'
     | '/people/add'
+    | '/operational/'
     | '/people/'
     | '/invite/$token/one-login'
     | '/invite/$token/outcome'
@@ -182,15 +312,28 @@ export interface FileRouteTypes {
     | '/people/$id/remove'
     | '/invite/$token/'
     | '/people/$id/'
+    | '/operational/cases/$caseId/summary'
+    | '/operational/cases/$caseId/'
+    | '/operational/cases/$caseId/people/add'
+    | '/operational/cases/$caseId/people/$personId/edit'
+    | '/operational/cases/$caseId/people/$personId/invitation-preview'
+    | '/operational/cases/$caseId/people/$personId/invite'
+    | '/operational/cases/$caseId/people/$personId/remove'
+    | '/operational/cases/$caseId/people/$personId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/citizen'
     | '/other-ways'
     | '/research'
     | '/summary'
     | '/transfer'
     | '/your-details'
+    | '/operational/find'
+    | '/operational/quick-request'
+    | '/operational/start'
     | '/people/add'
+    | '/operational'
     | '/people'
     | '/invite/$token/one-login'
     | '/invite/$token/outcome'
@@ -200,15 +343,28 @@ export interface FileRouteTypes {
     | '/people/$id/remove'
     | '/invite/$token'
     | '/people/$id'
+    | '/operational/cases/$caseId/summary'
+    | '/operational/cases/$caseId'
+    | '/operational/cases/$caseId/people/add'
+    | '/operational/cases/$caseId/people/$personId/edit'
+    | '/operational/cases/$caseId/people/$personId/invitation-preview'
+    | '/operational/cases/$caseId/people/$personId/invite'
+    | '/operational/cases/$caseId/people/$personId/remove'
+    | '/operational/cases/$caseId/people/$personId'
   id:
     | '__root__'
     | '/'
+    | '/citizen'
     | '/other-ways'
     | '/research'
     | '/summary'
     | '/transfer'
     | '/your-details'
+    | '/operational/find'
+    | '/operational/quick-request'
+    | '/operational/start'
     | '/people/add'
+    | '/operational/'
     | '/people/'
     | '/invite/$token/one-login'
     | '/invite/$token/outcome'
@@ -218,16 +374,29 @@ export interface FileRouteTypes {
     | '/people/$id/remove'
     | '/invite/$token/'
     | '/people/$id/'
+    | '/operational/cases/$caseId/summary'
+    | '/operational/cases/$caseId/'
+    | '/operational/cases/$caseId/people/add'
+    | '/operational/cases/$caseId/people/$personId/edit'
+    | '/operational/cases/$caseId/people/$personId/invitation-preview'
+    | '/operational/cases/$caseId/people/$personId/invite'
+    | '/operational/cases/$caseId/people/$personId/remove'
+    | '/operational/cases/$caseId/people/$personId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CitizenRoute: typeof CitizenRoute
   OtherWaysRoute: typeof OtherWaysRoute
   ResearchRoute: typeof ResearchRoute
   SummaryRoute: typeof SummaryRoute
   TransferRoute: typeof TransferRoute
   YourDetailsRoute: typeof YourDetailsRoute
+  OperationalFindRoute: typeof OperationalFindRoute
+  OperationalQuickRequestRoute: typeof OperationalQuickRequestRoute
+  OperationalStartRoute: typeof OperationalStartRoute
   PeopleAddRoute: typeof PeopleAddRoute
+  OperationalIndexRoute: typeof OperationalIndexRoute
   PeopleIndexRoute: typeof PeopleIndexRoute
   InviteTokenOneLoginRoute: typeof InviteTokenOneLoginRoute
   InviteTokenOutcomeRoute: typeof InviteTokenOutcomeRoute
@@ -237,6 +406,14 @@ export interface RootRouteChildren {
   PeopleIdRemoveRoute: typeof PeopleIdRemoveRoute
   InviteTokenIndexRoute: typeof InviteTokenIndexRoute
   PeopleIdIndexRoute: typeof PeopleIdIndexRoute
+  OperationalCasesCaseIdSummaryRoute: typeof OperationalCasesCaseIdSummaryRoute
+  OperationalCasesCaseIdIndexRoute: typeof OperationalCasesCaseIdIndexRoute
+  OperationalCasesCaseIdPeopleAddRoute: typeof OperationalCasesCaseIdPeopleAddRoute
+  OperationalCasesCaseIdPeoplePersonIdEditRoute: typeof OperationalCasesCaseIdPeoplePersonIdEditRoute
+  OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute: typeof OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute
+  OperationalCasesCaseIdPeoplePersonIdInviteRoute: typeof OperationalCasesCaseIdPeoplePersonIdInviteRoute
+  OperationalCasesCaseIdPeoplePersonIdRemoveRoute: typeof OperationalCasesCaseIdPeoplePersonIdRemoveRoute
+  OperationalCasesCaseIdPeoplePersonIdIndexRoute: typeof OperationalCasesCaseIdPeoplePersonIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -246,6 +423,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/citizen': {
+      id: '/citizen'
+      path: '/citizen'
+      fullPath: '/citizen'
+      preLoaderRoute: typeof CitizenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/other-ways': {
@@ -281,6 +465,34 @@ declare module '@tanstack/react-router' {
       path: '/your-details'
       fullPath: '/your-details'
       preLoaderRoute: typeof YourDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/': {
+      id: '/operational/'
+      path: '/operational'
+      fullPath: '/operational/'
+      preLoaderRoute: typeof OperationalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/find': {
+      id: '/operational/find'
+      path: '/operational/find'
+      fullPath: '/operational/find'
+      preLoaderRoute: typeof OperationalFindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/quick-request': {
+      id: '/operational/quick-request'
+      path: '/operational/quick-request'
+      fullPath: '/operational/quick-request'
+      preLoaderRoute: typeof OperationalQuickRequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/start': {
+      id: '/operational/start'
+      path: '/operational/start'
+      fullPath: '/operational/start'
+      preLoaderRoute: typeof OperationalStartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/people/': {
@@ -353,17 +565,78 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleIdRemoveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/operational/cases/$caseId/': {
+      id: '/operational/cases/$caseId/'
+      path: '/operational/cases/$caseId'
+      fullPath: '/operational/cases/$caseId/'
+      preLoaderRoute: typeof OperationalCasesCaseIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/summary': {
+      id: '/operational/cases/$caseId/summary'
+      path: '/operational/cases/$caseId/summary'
+      fullPath: '/operational/cases/$caseId/summary'
+      preLoaderRoute: typeof OperationalCasesCaseIdSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/add': {
+      id: '/operational/cases/$caseId/people/add'
+      path: '/operational/cases/$caseId/people/add'
+      fullPath: '/operational/cases/$caseId/people/add'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeopleAddRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/$personId/': {
+      id: '/operational/cases/$caseId/people/$personId/'
+      path: '/operational/cases/$caseId/people/$personId'
+      fullPath: '/operational/cases/$caseId/people/$personId/'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeoplePersonIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/$personId/edit': {
+      id: '/operational/cases/$caseId/people/$personId/edit'
+      path: '/operational/cases/$caseId/people/$personId/edit'
+      fullPath: '/operational/cases/$caseId/people/$personId/edit'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeoplePersonIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/$personId/invitation-preview': {
+      id: '/operational/cases/$caseId/people/$personId/invitation-preview'
+      path: '/operational/cases/$caseId/people/$personId/invitation-preview'
+      fullPath: '/operational/cases/$caseId/people/$personId/invitation-preview'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/$personId/invite': {
+      id: '/operational/cases/$caseId/people/$personId/invite'
+      path: '/operational/cases/$caseId/people/$personId/invite'
+      fullPath: '/operational/cases/$caseId/people/$personId/invite'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeoplePersonIdInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/operational/cases/$caseId/people/$personId/remove': {
+      id: '/operational/cases/$caseId/people/$personId/remove'
+      path: '/operational/cases/$caseId/people/$personId/remove'
+      fullPath: '/operational/cases/$caseId/people/$personId/remove'
+      preLoaderRoute: typeof OperationalCasesCaseIdPeoplePersonIdRemoveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CitizenRoute: CitizenRoute,
   OtherWaysRoute: OtherWaysRoute,
   ResearchRoute: ResearchRoute,
   SummaryRoute: SummaryRoute,
   TransferRoute: TransferRoute,
   YourDetailsRoute: YourDetailsRoute,
+  OperationalFindRoute: OperationalFindRoute,
+  OperationalQuickRequestRoute: OperationalQuickRequestRoute,
+  OperationalStartRoute: OperationalStartRoute,
   PeopleAddRoute: PeopleAddRoute,
+  OperationalIndexRoute: OperationalIndexRoute,
   PeopleIndexRoute: PeopleIndexRoute,
   InviteTokenOneLoginRoute: InviteTokenOneLoginRoute,
   InviteTokenOutcomeRoute: InviteTokenOutcomeRoute,
@@ -373,6 +646,19 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleIdRemoveRoute: PeopleIdRemoveRoute,
   InviteTokenIndexRoute: InviteTokenIndexRoute,
   PeopleIdIndexRoute: PeopleIdIndexRoute,
+  OperationalCasesCaseIdSummaryRoute: OperationalCasesCaseIdSummaryRoute,
+  OperationalCasesCaseIdIndexRoute: OperationalCasesCaseIdIndexRoute,
+  OperationalCasesCaseIdPeopleAddRoute: OperationalCasesCaseIdPeopleAddRoute,
+  OperationalCasesCaseIdPeoplePersonIdEditRoute:
+    OperationalCasesCaseIdPeoplePersonIdEditRoute,
+  OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute:
+    OperationalCasesCaseIdPeoplePersonIdInvitationPreviewRoute,
+  OperationalCasesCaseIdPeoplePersonIdInviteRoute:
+    OperationalCasesCaseIdPeoplePersonIdInviteRoute,
+  OperationalCasesCaseIdPeoplePersonIdRemoveRoute:
+    OperationalCasesCaseIdPeoplePersonIdRemoveRoute,
+  OperationalCasesCaseIdPeoplePersonIdIndexRoute:
+    OperationalCasesCaseIdPeoplePersonIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

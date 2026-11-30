@@ -1,10 +1,11 @@
 import { identityProvider, type MockSimulation } from "@/identity/provider";
 import { withEvent } from "@/research/events";
 import { buildScenario } from "@/research/scenarios";
-import { newCaseReference, newId, newInvitationToken } from "@/services/ids";
-import { statusForRoute } from "./logic";
-import { getState, setState } from "./store";
+import { newCaseReference, newId, newInvitationToken, newRequestId } from "@/services/ids";
+import { computeProgress, findCaseByReference, findDuplicateEmailInCase, statusForRoute } from "./logic";
+import { getActiveCase, getState, setState } from "./store";
 import type {
+  AssentIdentityCase,
   CheckRequired,
   EventType,
   JourneyMode,
@@ -18,34 +19,192 @@ import type {
 
 const now = () => new Date().toISOString();
 
-export function track(type: EventType, participantId: string | null = null, metadata: Record<string, string | number | boolean | null> = {}) {
-  setState((s) => withEvent(s, type, participantId, metadata));
+function touchCase(cases: AssentIdentityCase[], participants: Participant[], caseId: string, t = now()): AssentIdentityCase[] {
+  const progress = computeProgress(participants.filter((p) => p.caseId === caseId));
+  const status = progress.allRequestedComplete ? ("checks_complete" as const) : ("open" as const);
+  return cases.map((c) => (c.id === caseId ? { ...c, updatedAt: t, status } : c));
+}
+
+export function track(
+  type: EventType,
+  participantId: string | null = null,
+  metadata: Record<string, string | number | boolean | null> = {},
+  caseId?: string | null,
+) {
+  setState((s) => withEvent(s, type, participantId, metadata, caseId));
 }
 
 export function setFlash(message: string | null) {
   setState((s) => ({ ...s, flash: message }));
 }
 
-export function createCase(input: { address: PropertyAddress; titleNumber: string; deceasedOwnerName: string; role: Role }) {
+export function setActiveCase(caseId: string | null) {
+  setState((s) => ({ ...s, activeCaseId: caseId }));
+}
+
+export function createCase(input: {
+  address: PropertyAddress;
+  titleNumber: string;
+  deceasedOwnerName: string;
+  role: Role;
+  externalReference?: string;
+}) {
   setState((s) => {
-    const existing = s.case;
-    const c = {
+    const active = getActiveCase(s);
+    const existing = active && active.createdBy === "citizen" ? active : null;
+    const ext = input.externalReference?.trim() || null;
+    const reference = ext ?? (existing && existing.referenceType === "prototype_reference" ? existing.reference : newCaseReference());
+    const t = now();
+    const c: AssentIdentityCase = {
       id: existing?.id ?? newId(),
-      reference: existing?.reference ?? newCaseReference(),
+      reference,
+      externalReference: ext,
+      referenceType: ext ? "application_reference" : "prototype_reference",
+      initiationRoute: "citizen_full",
+      createdBy: "citizen",
       propertyAddress: input.address,
       titleNumber: input.titleNumber,
       deceasedOwnerName: input.deceasedOwnerName,
       coordinatorRole: input.role,
       coordinatorParticipantId: existing?.coordinatorParticipantId ?? null,
-      createdAt: existing?.createdAt ?? now(),
-      updatedAt: now(),
-      status: "open" as const,
+      createdAt: existing?.createdAt ?? t,
+      updatedAt: t,
+      status: existing?.status ?? "open",
     };
-    const base: PrototypeState = existing
-      ? { ...s, case: c }
-      : { ...s, case: c, participants: [], invitations: [], identityChecks: [], scenarioId: s.scenarioId === "blank" ? "new" : s.scenarioId };
-    return withEvent(base, "transaction_details_submitted", null, { coordinatorRole: input.role });
+    const cases = existing ? s.cases.map((x) => (x.id === c.id ? c : x)) : [...s.cases, c];
+    const base: PrototypeState = {
+      ...s,
+      cases,
+      activeCaseId: c.id,
+      scenarioId: s.scenarioId === "blank" ? "new" : s.scenarioId,
+    };
+    return withEvent(base, "transaction_details_submitted", null, { coordinatorRole: input.role, referenceType: c.referenceType }, c.id);
   });
+}
+
+export function createOperationalCase(input: {
+  reference: string;
+  address: PropertyAddress;
+  titleNumber: string;
+  deceasedOwnerName: string;
+}): { caseId: string; existed: boolean } {
+  const existing = findCaseByReference(getState().cases, input.reference);
+  if (existing) {
+    setState((s) => withEvent(s, "case_opened_by_reference", null, { reference: existing.reference }, existing.id));
+    return { caseId: existing.id, existed: true };
+  }
+  const id = newId();
+  const ref = input.reference.trim();
+  setState((s) => {
+    const t = now();
+    const c: AssentIdentityCase = {
+      id,
+      reference: ref,
+      externalReference: ref,
+      referenceType: "application_reference",
+      initiationRoute: "operational_full",
+      createdBy: "operational",
+      propertyAddress: input.address,
+      titleNumber: input.titleNumber,
+      deceasedOwnerName: input.deceasedOwnerName,
+      coordinatorRole: null,
+      coordinatorParticipantId: null,
+      createdAt: t,
+      updatedAt: t,
+      status: "open",
+    };
+    const next: PrototypeState = {
+      ...s,
+      cases: [...s.cases, c],
+      scenarioId: s.scenarioId === "blank" ? "new" : s.scenarioId,
+    };
+    return withEvent(next, "operational_case_created", null, { reference: ref }, id);
+  });
+  return { caseId: id, existed: false };
+}
+
+export type QuickRequestResult =
+  | { status: "duplicate"; caseId: string; participantId: string; reference: string }
+  | { status: "created"; caseId: string; participantId: string; requestId: string; token: string; reference: string };
+
+export function sendQuickIdentityRequest(input: { reference: string; email: string }): QuickRequestResult {
+  const ref = input.reference.trim();
+  const email = input.email.trim();
+  const current = getState();
+  const existingCase = findCaseByReference(current.cases, ref);
+  if (existingCase) {
+    const dup = findDuplicateEmailInCase(current.participants, existingCase.id, email);
+    if (dup) return { status: "duplicate", caseId: existingCase.id, participantId: dup.id, reference: existingCase.reference };
+  }
+
+  const caseId = existingCase?.id ?? newId();
+  const displayRef = existingCase?.reference ?? ref;
+  const participantId = newId();
+  const requestId = newRequestId();
+  const token = newInvitationToken();
+
+  setState((s) => {
+    const t = now();
+    const cases = existingCase
+      ? s.cases
+      : [
+          ...s.cases,
+          {
+            id: caseId,
+            reference: ref,
+            externalReference: ref,
+            referenceType: "application_reference" as const,
+            initiationRoute: "operational_quick" as const,
+            createdBy: "operational" as const,
+            propertyAddress: null,
+            titleNumber: "",
+            deceasedOwnerName: "",
+            coordinatorRole: null,
+            coordinatorParticipantId: null,
+            createdAt: t,
+            updatedAt: t,
+            status: "open" as const,
+          },
+        ];
+    const p: Participant = {
+      id: participantId,
+      requestId,
+      caseId,
+      initiatedVia: "quick",
+      firstName: "",
+      lastName: "",
+      email,
+      roles: [],
+      isCoordinator: false,
+      identityCheckRequired: "yes",
+      verificationRoute: "one_login",
+      verificationStatus: "invitation_sent",
+      verificationOutcome: "none",
+      verifiedAt: null,
+      evidenceDocumentType: null,
+      assuranceOutcome: "not_assessed",
+      additionalChecksRequired: false,
+      createdAt: t,
+      updatedAt: t,
+    };
+    const participants = [...s.participants, p];
+    const invitations = [
+      ...s.invitations,
+      { id: newId(), caseId, participantId, token, status: "sent" as const, selfService: false, sentAt: t, openedAt: null, completedAt: null },
+    ];
+    let next: PrototypeState = {
+      ...s,
+      cases: touchCase(cases, participants, caseId, t),
+      participants,
+      invitations,
+      scenarioId: s.scenarioId === "blank" ? "new" : s.scenarioId,
+    };
+    next = withEvent(next, "quick_request_created", participantId, { reference: displayRef, requestId }, caseId);
+    next = withEvent(next, "invitation_sent", participantId, { initiatedVia: "quick" }, caseId);
+    return next;
+  });
+
+  return { status: "created", caseId, participantId, requestId, token, reference: displayRef };
 }
 
 export interface PersonInput {
@@ -58,13 +217,18 @@ export interface PersonInput {
   verificationRoute: VerificationRoute;
 }
 
-export function addParticipant(input: PersonInput): string {
+export function addParticipant(input: PersonInput, caseId?: string): string {
   const id = newId();
   setState((s) => {
-    if (!s.case) return s;
+    const targetId = caseId ?? s.activeCaseId;
+    const targetCase = targetId ? s.cases.find((c) => c.id === targetId) : undefined;
+    if (!targetCase) return s;
+    const t = now();
     const p: Participant = {
       id,
-      caseId: s.case.id,
+      requestId: newRequestId(),
+      caseId: targetCase.id,
+      initiatedVia: "full",
       ...input,
       email: input.email.trim(),
       verificationStatus: statusForRoute(input.verificationRoute, "not_started"),
@@ -73,18 +237,20 @@ export function addParticipant(input: PersonInput): string {
       evidenceDocumentType: null,
       assuranceOutcome: "not_assessed",
       additionalChecksRequired: false,
-      createdAt: now(),
-      updatedAt: now(),
+      createdAt: t,
+      updatedAt: t,
     };
     let participants = [...s.participants, p];
-    if (input.isCoordinator) participants = participants.map((x) => (x.id === id ? x : { ...x, isCoordinator: false }));
+    if (input.isCoordinator) participants = participants.map((x) => (x.caseId === targetCase.id && x.id !== id ? { ...x, isCoordinator: false } : x));
+    let cases = touchCase(s.cases, participants, targetCase.id, t);
+    if (input.isCoordinator) cases = cases.map((c) => (c.id === targetCase.id ? { ...c, coordinatorParticipantId: id } : c));
     let next: PrototypeState = {
       ...s,
+      cases,
       participants,
-      case: input.isCoordinator ? { ...s.case, coordinatorParticipantId: id } : s.case,
     };
-    next = withEvent(next, "person_added", id, { roles: input.roles.join("|"), isCoordinator: input.isCoordinator, checkRequired: input.identityCheckRequired });
-    next = withEvent(next, "verification_route_chosen", id, { verificationRoute: input.verificationRoute });
+    next = withEvent(next, "person_added", id, { roles: input.roles.join("|"), isCoordinator: input.isCoordinator, checkRequired: input.identityCheckRequired }, targetCase.id);
+    next = withEvent(next, "verification_route_chosen", id, { verificationRoute: input.verificationRoute }, targetCase.id);
     return next;
   });
   return id;
@@ -95,14 +261,16 @@ export function updateParticipant(id: string, input: PersonInput): boolean {
   let reset = false;
   setState((s) => {
     const prev = s.participants.find((p) => p.id === id);
-    if (!prev || !s.case) return s;
+    const targetCase = prev ? s.cases.find((c) => c.id === prev.caseId) : undefined;
+    if (!prev || !targetCase) return s;
+    const t = now();
     const identityChanged =
       prev.firstName.trim().toLowerCase() !== input.firstName.trim().toLowerCase() ||
       prev.lastName.trim().toLowerCase() !== input.lastName.trim().toLowerCase() ||
       prev.email.trim().toLowerCase() !== input.email.trim().toLowerCase();
     const hadResult = prev.verificationStatus === "verified" || prev.verificationOutcome !== "none";
     reset = identityChanged && hadResult;
-    let updated: Participant = { ...prev, ...input, email: input.email.trim(), updatedAt: now() };
+    let updated: Participant = { ...prev, ...input, email: input.email.trim(), updatedAt: t };
     let invitations = s.invitations;
     if (reset || (identityChanged && prev.verificationStatus === "invitation_sent")) {
       // Never reassign a completed check to a different person.
@@ -119,18 +287,22 @@ export function updateParticipant(id: string, input: PersonInput): boolean {
     }
     updated.verificationStatus = statusForRoute(updated.verificationRoute, updated.verificationStatus);
     let participants = s.participants.map((p) => (p.id === id ? updated : p));
-    if (input.isCoordinator) participants = participants.map((x) => (x.id === id ? x : { ...x, isCoordinator: false }));
-    const wasCoordinator = s.case.coordinatorParticipantId === id;
+    if (input.isCoordinator) participants = participants.map((x) => (x.caseId === targetCase.id && x.id !== id ? { ...x, isCoordinator: false } : x));
+    const wasCoordinator = targetCase.coordinatorParticipantId === id;
+    const nextCoordId = input.isCoordinator ? id : wasCoordinator ? null : targetCase.coordinatorParticipantId;
+    const cases = touchCase(s.cases, participants, targetCase.id, t).map((c) =>
+      c.id === targetCase.id ? { ...c, coordinatorParticipantId: nextCoordId } : c,
+    );
     let next: PrototypeState = {
       ...s,
+      cases,
       participants,
       invitations,
-      case: { ...s.case, coordinatorParticipantId: input.isCoordinator ? id : wasCoordinator ? null : s.case.coordinatorParticipantId },
     };
-    next = withEvent(next, "person_edited", id, { identityDetailsChanged: identityChanged, checkReset: reset });
+    next = withEvent(next, "person_edited", id, { identityDetailsChanged: identityChanged, checkReset: reset }, targetCase.id);
     if (prev.verificationRoute !== input.verificationRoute) {
-      next = withEvent(next, "verification_route_chosen", id, { verificationRoute: input.verificationRoute });
-      if (input.verificationRoute === "existing") next = withEvent(next, "alternative_route_selected", id, { from: "coordinator" });
+      next = withEvent(next, "verification_route_chosen", id, { verificationRoute: input.verificationRoute }, targetCase.id);
+      if (input.verificationRoute === "existing") next = withEvent(next, "alternative_route_selected", id, { from: "coordinator" }, targetCase.id);
     }
     return next;
   });
@@ -139,31 +311,40 @@ export function updateParticipant(id: string, input: PersonInput): boolean {
 
 export function removeParticipant(id: string) {
   setState((s) => {
+    const prev = s.participants.find((p) => p.id === id);
+    if (!prev) return s;
+    const participants = s.participants.filter((p) => p.id !== id);
+    const cases = touchCase(s.cases, participants, prev.caseId).map((c) =>
+      c.id === prev.caseId && c.coordinatorParticipantId === id ? { ...c, coordinatorParticipantId: null } : c,
+    );
     const next: PrototypeState = {
       ...s,
-      participants: s.participants.filter((p) => p.id !== id),
+      cases,
+      participants,
       invitations: s.invitations.filter((i) => i.participantId !== id),
-      case: s.case && s.case.coordinatorParticipantId === id ? { ...s.case, coordinatorParticipantId: null } : s.case,
     };
-    return withEvent(next, "person_removed", id);
+    return withEvent(next, "person_removed", id, {}, prev.caseId);
   });
 }
 
 export function sendInvitation(participantId: string): string {
   const token = newInvitationToken();
   setState((s) => {
-    if (!s.case) return s;
+    const person = s.participants.find((p) => p.id === participantId);
+    if (!person) return s;
+    const t = now();
     const resend = s.invitations.some((i) => i.participantId === participantId && !i.selfService && i.status !== "cancelled");
     const invitations = s.invitations.map((i) =>
       i.participantId === participantId && i.status !== "completed" ? { ...i, status: "cancelled" as const } : i,
     );
-    invitations.push({ id: newId(), caseId: s.case.id, participantId, token, status: "sent", selfService: false, sentAt: now(), openedAt: null, completedAt: null });
+    invitations.push({ id: newId(), caseId: person.caseId, participantId, token, status: "sent", selfService: false, sentAt: t, openedAt: null, completedAt: null });
     const participants = s.participants.map((p) =>
-      p.id === participantId && (p.verificationStatus === "not_started" || p.verificationStatus === "invitation_sent")
-        ? { ...p, verificationStatus: "invitation_sent" as VerificationStatus, updatedAt: now() }
+      p.id === participantId && (p.verificationStatus === "not_started" || p.verificationStatus === "request_created" || p.verificationStatus === "invitation_sent")
+        ? { ...p, verificationStatus: "invitation_sent" as VerificationStatus, updatedAt: t }
         : p,
     );
-    return withEvent({ ...s, invitations, participants }, resend ? "invitation_resent" : "invitation_sent", participantId);
+    const cases = touchCase(s.cases, participants, person.caseId, t);
+    return withEvent({ ...s, cases, invitations, participants }, resend ? "invitation_resent" : "invitation_sent", participantId, {}, person.caseId);
   });
   return token;
 }
@@ -174,10 +355,12 @@ export function startSelfCheck(participantId: string): string {
   if (existing) return existing.token;
   const token = newInvitationToken();
   setState((s) => {
-    if (!s.case) return s;
+    const person = s.participants.find((p) => p.id === participantId);
+    if (!person) return s;
+    const t = now();
     return {
       ...s,
-      invitations: [...s.invitations, { id: newId(), caseId: s.case.id, participantId, token, status: "opened", selfService: true, sentAt: now(), openedAt: now(), completedAt: null }],
+      invitations: [...s.invitations, { id: newId(), caseId: person.caseId, participantId, token, status: "opened", selfService: true, sentAt: t, openedAt: t, completedAt: null }],
     };
   });
   return token;
@@ -187,8 +370,13 @@ export function markInvitationOpened(token: string) {
   setState((s) => {
     const inv = s.invitations.find((i) => i.token === token);
     if (!inv || inv.openedAt) return s;
-    const next = { ...s, invitations: s.invitations.map((i) => (i.token === token ? { ...i, status: "opened" as const, openedAt: now() } : i)) };
-    return withEvent(next, "invitation_opened", inv.participantId, { selfService: inv.selfService });
+    const t = now();
+    const next = {
+      ...s,
+      cases: touchCase(s.cases, s.participants, inv.caseId, t),
+      invitations: s.invitations.map((i) => (i.token === token ? { ...i, status: "opened" as const, openedAt: t } : i)),
+    };
+    return withEvent(next, "invitation_opened", inv.participantId, { selfService: inv.selfService }, inv.caseId);
   });
 }
 
@@ -196,16 +384,23 @@ export function markVerificationStarted(token: string) {
   setState((s) => {
     const inv = s.invitations.find((i) => i.token === token);
     if (!inv) return s;
+    const existing = s.participants.find((p) => p.id === inv.participantId);
+    if (!existing || existing.verificationStatus === "in_progress" || existing.verificationStatus === "verified") return s;
+    const t = now();
     const participants = s.participants.map((p) =>
       p.id === inv.participantId && p.verificationStatus !== "verified"
-        ? { ...p, verificationStatus: "in_progress" as VerificationStatus, verificationRoute: "one_login" as VerificationRoute }
+        ? { ...p, verificationStatus: "in_progress" as VerificationStatus, verificationRoute: "one_login" as VerificationRoute, updatedAt: t }
         : p,
     );
-    return withEvent({ ...s, participants }, "identity_verification_started", inv.participantId);
+    const cases = touchCase(s.cases, participants, inv.caseId, t);
+    return withEvent({ ...s, cases, participants }, "identity_verification_started", inv.participantId, {}, inv.caseId);
   });
 }
 
-export async function completeMockVerification(token: string, sim: MockSimulation) {
+export async function completeMockVerification(
+  token: string,
+  sim: MockSimulation & { returnedFirstName?: string; returnedLastName?: string },
+) {
   const s0 = getState();
   const inv = s0.invitations.find((i) => i.token === token);
   if (!inv) return;
@@ -223,8 +418,12 @@ export async function completeMockVerification(token: string, sim: MockSimulatio
     const participants = s.participants.map((p) => {
       if (p.id !== inv.participantId) return p;
       const ok = result.identityVerified;
+      const firstName = !p.firstName && ok && sim.returnedFirstName?.trim() ? sim.returnedFirstName.trim() : p.firstName;
+      const lastName = !p.lastName && ok && sim.returnedLastName?.trim() ? sim.returnedLastName.trim() : p.lastName;
       return {
         ...p,
+        firstName,
+        lastName,
         verificationRoute: "one_login" as VerificationRoute,
         verificationStatus: statusMap[result.outcome],
         verificationOutcome: result.outcome,
@@ -251,24 +450,30 @@ export async function completeMockVerification(token: string, sim: MockSimulatio
         requiresManualReview: result.requiresManualReview,
       },
     ];
+    const cases = touchCase(s.cases, participants, inv.caseId, t);
     const minutes = Math.round((Date.now() - new Date(inv.sentAt).getTime()) / 60000);
     return withEvent(
-      { ...s, participants, invitations, identityChecks },
+      { ...s, cases, participants, invitations, identityChecks },
       result.identityVerified ? "identity_verification_completed" : "identity_verification_failed",
       inv.participantId,
       { mockOutcome: sim.outcome, minutesSinceInvitation: minutes, verificationRoute: "one_login", selfService: inv.selfService },
+      inv.caseId,
     );
   });
 }
 
-export function chooseAlternativeRoute(participantId: string, from: "participant" | "coordinator") {
+export function chooseAlternativeRoute(participantId: string, from: "participant" | "coordinator" | "operational") {
   setState((s) => {
+    const target = s.participants.find((p) => p.id === participantId);
+    if (!target) return s;
+    const t = now();
     const participants = s.participants.map((p) =>
       p.id === participantId && p.verificationStatus !== "verified"
-        ? { ...p, verificationRoute: "existing" as VerificationRoute, verificationStatus: "another_route" as VerificationStatus, updatedAt: now() }
+        ? { ...p, verificationRoute: "existing" as VerificationRoute, verificationStatus: "another_route" as VerificationStatus, updatedAt: t }
         : p,
     );
-    return withEvent({ ...s, participants }, "alternative_route_selected", participantId, { from });
+    const cases = touchCase(s.cases, participants, target.caseId, t);
+    return withEvent({ ...s, cases, participants }, "alternative_route_selected", participantId, { from }, target.caseId);
   });
 }
 

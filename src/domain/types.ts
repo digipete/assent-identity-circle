@@ -15,6 +15,7 @@ export type VerificationRoute = "one_login" | "existing" | "undecided";
 
 export type VerificationStatus =
   | "not_started"
+  | "request_created"
   | "invitation_sent"
   | "in_progress"
   | "verified"
@@ -34,6 +35,10 @@ export type DocumentType = "passport" | "driving_licence" | "other" | "not_provi
 
 export type AssuranceOutcome = "not_assessed" | "meets_prototype_threshold" | "further_assurance_needed";
 
+export type ReferenceType = "application_reference" | "prototype_reference";
+
+export type InitiationRoute = "operational_full" | "citizen_full" | "operational_quick";
+
 export interface PropertyAddress {
   line1: string;
   line2: string;
@@ -44,10 +49,14 @@ export interface PropertyAddress {
 export interface AssentIdentityCase {
   id: string;
   reference: string;
-  propertyAddress: PropertyAddress;
+  externalReference: string | null;
+  referenceType: ReferenceType;
+  initiationRoute: InitiationRoute;
+  createdBy: "citizen" | "operational";
+  propertyAddress: PropertyAddress | null;
   titleNumber: string;
   deceasedOwnerName: string;
-  coordinatorRole: Role;
+  coordinatorRole: Role | null;
   coordinatorParticipantId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -56,7 +65,9 @@ export interface AssentIdentityCase {
 
 export interface Participant {
   id: string;
+  requestId: string;
   caseId: string;
+  initiatedVia: "full" | "quick";
   firstName: string;
   lastName: string;
   email: string;
@@ -102,7 +113,12 @@ export interface IdentityCheck {
 export type EventType =
   | "start_page_viewed"
   | "service_started"
+  | "entry_role_selected"
   | "transaction_details_submitted"
+  | "operational_case_created"
+  | "reference_lookup_searched"
+  | "case_opened_by_reference"
+  | "quick_request_created"
   | "person_added"
   | "person_edited"
   | "person_removed"
@@ -133,7 +149,8 @@ export type JourneyMode = "A" | "B";
 export interface PrototypeState {
   scenarioId: string;
   journeyMode: JourneyMode;
-  case: AssentIdentityCase | null;
+  cases: AssentIdentityCase[];
+  activeCaseId: string | null;
   participants: Participant[];
   invitations: Invitation[];
   identityChecks: IdentityCheck[];

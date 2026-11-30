@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Main, NotificationBanner, Radios } from "@/components/govuk";
 import { clearEvents, loadScenario, setJourneyMode } from "@/domain/actions";
-import { fullName, STATUS_DISPLAY } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { displayName, INITIATION_ROUTE_LABELS, operationalStatusFor } from "@/domain/logic";
+import { getCaseParticipants, usePrototype } from "@/domain/store";
 import { eventsToCsv, eventsToJson } from "@/research/events";
 import { SCENARIOS } from "@/research/scenarios";
 import { pageHead } from "@/lib/meta";
@@ -41,11 +41,53 @@ function Research() {
       <h2 className="govuk-heading-m">Current state</h2>
       <p className="govuk-body">
         Scenario: <strong>{SCENARIOS.find((x) => x.id === s.scenarioId)?.name ?? "Researcher-created record"}</strong>. Journey{" "}
-        {s.journeyMode}. {s.participants.length} people. {s.events.length} events recorded.
+        {s.journeyMode}. {s.cases.length} {s.cases.length === 1 ? "case" : "cases"}. {s.participants.length} requests/people.{" "}
+        {s.events.length} events recorded.
       </p>
+      <div className="govuk-button-group">
+        <Link to="/" className="govuk-button govuk-button--secondary">
+          Entry chooser
+        </Link>
+        <Link to="/citizen" className="govuk-button govuk-button--secondary">
+          Citizen start
+        </Link>
+        <Link to="/operational" className="govuk-button govuk-button--secondary">
+          Operational home
+        </Link>
+      </div>
+
+      <h2 className="govuk-heading-m">Cases and references in prototype storage</h2>
+      {s.cases.length === 0 ? (
+        <p className="govuk-body">No cases in storage yet. Load a scenario below or start a new journey.</p>
+      ) : (
+        <table className="govuk-table">
+          <thead className="govuk-table__head">
+            <tr className="govuk-table__row">
+              <th scope="col" className="govuk-table__header">Reference</th>
+              <th scope="col" className="govuk-table__header">Initiation route</th>
+              <th scope="col" className="govuk-table__header">Requests</th>
+              <th scope="col" className="govuk-table__header">Open</th>
+            </tr>
+          </thead>
+          <tbody className="govuk-table__body">
+            {s.cases.map((c) => (
+              <tr className="govuk-table__row" key={c.id}>
+                <th scope="row" className="govuk-table__header">{c.reference}</th>
+                <td className="govuk-table__cell">{INITIATION_ROUTE_LABELS[c.initiationRoute]}</td>
+                <td className="govuk-table__cell">{getCaseParticipants(s, c.id).length}</td>
+                <td className="govuk-table__cell">
+                  <Link to="/operational/cases/$caseId" params={{ caseId: c.id }} className="govuk-link">
+                    Operational view
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <h2 className="govuk-heading-m">Load or reset a scenario</h2>
-      <p className="govuk-body">Loading a scenario replaces the current record. Recorded events are kept.</p>
+      <p className="govuk-body">Loading a scenario replaces current cases. Recorded events are kept.</p>
       <table className="govuk-table">
         <tbody className="govuk-table__body">
           {SCENARIOS.map((sc) => (
@@ -58,7 +100,7 @@ function Research() {
                   className="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
                   onClick={() => {
                     loadScenario(sc.id);
-                    navigate({ to: sc.id === "blank" ? "/" : "/people" });
+                    navigate({ to: sc.id === "blank" ? "/" : sc.id === "G" ? "/operational" : "/people" });
                   }}
                 >
                   Load<span className="govuk-visually-hidden"> {sc.name}</span>
@@ -94,6 +136,7 @@ function Research() {
         <table className="govuk-table">
           <thead className="govuk-table__head">
             <tr className="govuk-table__row">
+              <th scope="col" className="govuk-table__header">Reference</th>
               <th scope="col" className="govuk-table__header">Person</th>
               <th scope="col" className="govuk-table__header">Status</th>
               <th scope="col" className="govuk-table__header">Link</th>
@@ -102,13 +145,18 @@ function Research() {
           <tbody className="govuk-table__body">
             {links.map((i) => {
               const p = s.participants.find((x) => x.id === i.participantId);
+              const c = s.cases.find((x) => x.id === i.caseId);
               return (
                 <tr className="govuk-table__row" key={i.id}>
-                  <td className="govuk-table__cell">{p ? fullName(p) : "Removed"}{i.selfService ? " (self)" : ""}</td>
-                  <td className="govuk-table__cell">{p ? STATUS_DISPLAY[p.verificationStatus].label : ""}</td>
+                  <td className="govuk-table__cell">{c?.reference ?? "Unknown"}</td>
+                  <td className="govuk-table__cell">
+                    {p ? (p.firstName || p.lastName ? `${displayName(p)} (${p.email})` : p.email) : "Removed"}
+                    {i.selfService ? " (self)" : ""}
+                  </td>
+                  <td className="govuk-table__cell">{p ? operationalStatusFor(p).label : ""}</td>
                   <td className="govuk-table__cell">
                     <Link to="/invite/$token" params={{ token: i.token }} className="govuk-link">
-                      Open as {p?.firstName ?? "participant"}
+                      Open as {p?.firstName || p?.email || "participant"}
                     </Link>
                   </td>
                 </tr>

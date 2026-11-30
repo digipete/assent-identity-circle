@@ -9,7 +9,7 @@ export const Route = createFileRoute("/other-ways")({
 
 function OtherWays() {
   return (
-    <Main back={<BackLink to="/" />}>
+    <Main back={<BackLink to="/citizen" />}>
       <h1 className="govuk-heading-l">Other ways to prove your identity</h1>
       <p className="govuk-body">
         You do not have to use GOV.UK One Login. Using another way is a normal choice and will not delay the
@@ -29,7 +29,7 @@ function OtherWays() {
         that evidence.
       </div>
       <p className="govuk-body">
-        <Link to="/" className="govuk-link">
+        <Link to="/citizen" className="govuk-link">
           Return to the start page
         </Link>
       </p>

@@ -2,8 +2,8 @@ import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { BackLink, Main, StatusTag } from "@/components/govuk";
 import { track } from "@/domain/actions";
-import { computeProgress, formatDate, fullName, isRequired, progressSentence, rolesText, ROUTE_LABELS } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { computeProgress, formatDate, fullName, isRequired, progressSentence, REFERENCE_TYPE_LABELS, rolesText, ROUTE_LABELS } from "@/domain/logic";
+import { getActiveCase, getCaseParticipants, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 
 export const Route = createFileRoute("/summary")({
@@ -13,12 +13,13 @@ export const Route = createFileRoute("/summary")({
 
 function Summary() {
   const s = usePrototype();
+  const c = getActiveCase(s);
   useEffect(() => {
-    track("summary_viewed");
-  }, []);
-  if (!s.case) return <Navigate to="/transfer" />;
-  const c = s.case;
-  const progress = computeProgress(s.participants);
+    if (c) track("summary_viewed", null, {}, c.id);
+  }, [c?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!c) return <Navigate to="/transfer" />;
+  const participants = getCaseParticipants(s, c.id);
+  const progress = computeProgress(participants);
   const a = c.propertyAddress;
 
   return (
@@ -30,16 +31,25 @@ function Summary() {
       </div>
       <dl className="govuk-summary-list">
         <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
-          <dt className="govuk-summary-list__key">Identity-check reference</dt>
-          <dd className="govuk-summary-list__value">{c.reference}</dd>
-        </div>
-        <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
-          <dt className="govuk-summary-list__key">Property</dt>
+          <dt className="govuk-summary-list__key">{REFERENCE_TYPE_LABELS[c.referenceType]}</dt>
           <dd className="govuk-summary-list__value">
-            {[a.line1, a.line2, a.town, a.postcode].filter(Boolean).join(", ")}
-            {c.titleNumber && <><br />Title number {c.titleNumber}</>}
+            {c.reference}
+            {c.referenceType === "prototype_reference" && (
+              <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
+                Provisional reference created by this prototype, not an official HM Land Registry application reference.
+              </span>
+            )}
           </dd>
         </div>
+        {a && (
+          <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
+            <dt className="govuk-summary-list__key">Property</dt>
+            <dd className="govuk-summary-list__value">
+              {[a.line1, a.line2, a.town, a.postcode].filter(Boolean).join(", ")}
+              {c.titleNumber && <><br />Title number {c.titleNumber}</>}
+            </dd>
+          </div>
+        )}
         <div className="govuk-summary-list__row govuk-summary-list__row--no-actions">
           <dt className="govuk-summary-list__key">Progress</dt>
           <dd className="govuk-summary-list__value">{progressSentence(progress)}</dd>
@@ -59,7 +69,7 @@ function Summary() {
           </tr>
         </thead>
         <tbody className="govuk-table__body">
-          {s.participants.map((p) => (
+          {participants.map((p) => (
             <tr className="govuk-table__row" key={p.id}>
               <th scope="row" className="govuk-table__header">{fullName(p)}</th>
               <td className="govuk-table__cell">{rolesText(p.roles)}</td>

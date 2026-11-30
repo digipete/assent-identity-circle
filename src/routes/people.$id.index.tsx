@@ -2,8 +2,8 @@ import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-ro
 import { useCallback } from "react";
 import { BackLink, Main, NotificationBanner, StatusTag, SummaryList, useFlash, WarningText } from "@/components/govuk";
 import { chooseAlternativeRoute, setFlash, startSelfCheck, track } from "@/domain/actions";
-import { DOCUMENT_LABELS, formatDate, formatDateTime, fullName, isRequired, OUTCOME_LABELS, rolesText, ROUTE_LABELS } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { DOCUMENT_LABELS, formatDate, formatDateTime, fullName, isRequired, OUTCOME_LABELS, REFERENCE_TYPE_LABELS, rolesText, ROUTE_LABELS } from "@/domain/logic";
+import { getActiveCase, getCaseInvitations, getCaseParticipants, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 
 export const Route = createFileRoute("/people/$id/")({
@@ -20,10 +20,12 @@ function PersonDetails() {
   const navigate = useNavigate();
   const clear = useCallback(() => setFlash(null), []);
   const flash = useFlash(s.flash, clear);
-  const p = s.participants.find((x) => x.id === id);
-  if (!s.case || !p) return <Navigate to="/people" />;
+  const c = getActiveCase(s);
+  const participants = c ? getCaseParticipants(s, c.id) : [];
+  const p = participants.find((x) => x.id === id);
+  if (!c || !p) return <Navigate to="/people" />;
 
-  const invitation = [...s.invitations].reverse().find((i) => i.participantId === p.id && !i.selfService && i.status !== "cancelled");
+  const invitation = [...getCaseInvitations(s, c.id)].reverse().find((i) => i.participantId === p.id && !i.selfService && i.status !== "cancelled");
   const required = isRequired(p);
   const verified = p.verificationStatus === "verified";
   const onlineRoute = p.verificationRoute !== "existing";
@@ -62,7 +64,9 @@ function PersonDetails() {
           <p className="govuk-notification-banner__heading">{flash}</p>
         </NotificationBanner>
       )}
-      <span className="govuk-caption-l">Reference {s.case.reference}</span>
+      <span className="govuk-caption-l">
+        {REFERENCE_TYPE_LABELS[c.referenceType]}: {c.reference}
+      </span>
       <h1 className="govuk-heading-l">Identity check for {fullName(p)}</h1>
 
       {verified && (

@@ -13,6 +13,10 @@ export function newCaseReference() {
   return `ASN-${chunk(4)}-${chunk(4)}`;
 }
 
+export function newRequestId() {
+  return `REQ-${chunk(4)}-${chunk(4)}`;
+}
+
 /** Simulated invitation token. Not a security credential. */
 export function newInvitationToken() {
   return `inv-${chunk(6).toLowerCase()}${chunk(6).toLowerCase()}`;

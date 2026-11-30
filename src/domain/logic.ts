@@ -1,6 +1,10 @@
 import type {
+  ActivityEvent,
+  AssentIdentityCase,
   DocumentType,
+  InitiationRoute,
   Participant,
+  ReferenceType,
   Role,
   VerificationOutcome,
   VerificationRoute,
@@ -24,12 +28,24 @@ export const ROUTE_LABELS: Record<VerificationRoute, string> = {
 
 export const STATUS_DISPLAY: Record<VerificationStatus, { label: string; tagClass: string }> = {
   not_started: { label: "Not started", tagClass: "govuk-tag--grey" },
+  request_created: { label: "Request created", tagClass: "govuk-tag--grey" },
   invitation_sent: { label: "Invitation sent", tagClass: "govuk-tag--blue" },
   in_progress: { label: "In progress", tagClass: "govuk-tag--light-blue" },
   verified: { label: "Verified", tagClass: "govuk-tag--green" },
   needs_attention: { label: "Needs attention", tagClass: "govuk-tag--yellow" },
   unable_to_verify: { label: "Unable to verify", tagClass: "govuk-tag--red" },
   another_route: { label: "Using another route", tagClass: "govuk-tag--grey" },
+};
+
+export const INITIATION_ROUTE_LABELS: Record<InitiationRoute, string> = {
+  operational_full: "Operational full case",
+  citizen_full: "Citizen full journey",
+  operational_quick: "Quick identity request",
+};
+
+export const REFERENCE_TYPE_LABELS: Record<ReferenceType, string> = {
+  application_reference: "Application reference",
+  prototype_reference: "Provisional prototype reference",
 };
 
 export const OUTCOME_LABELS: Record<VerificationOutcome, string> = {
@@ -52,8 +68,43 @@ export function fullName(p: Pick<Participant, "firstName" | "lastName">) {
   return `${p.firstName} ${p.lastName}`.trim();
 }
 
+export function displayName(p: Pick<Participant, "firstName" | "lastName">) {
+  return fullName(p) || "Not yet provided";
+}
+
 export function rolesText(roles: Role[]) {
   return roles.map((r) => ROLE_LABELS[r]).join(", ");
+}
+
+export function displayRoles(roles: Role[]) {
+  return roles.length ? rolesText(roles) : "Not recorded";
+}
+
+export function normaliseReference(ref: string) {
+  return ref.trim().toUpperCase().replace(/[\s-]+/g, "");
+}
+
+export function findCaseByReference(cases: AssentIdentityCase[], input: string): AssentIdentityCase | undefined {
+  const target = normaliseReference(input);
+  if (!target) return undefined;
+  const matches = cases.filter(
+    (c) => normaliseReference(c.reference) === target || (c.externalReference ? normaliseReference(c.externalReference) === target : false),
+  );
+  return matches.find((c) => c.createdBy === "operational") ?? matches[0];
+}
+
+export function findDuplicateEmailInCase(participants: Participant[], caseId: string, email: string, excludeId?: string) {
+  const target = email.trim().toLowerCase();
+  if (!target) return undefined;
+  return participants.find((p) => p.caseId === caseId && p.id !== excludeId && p.email.trim().toLowerCase() === target);
+}
+
+export function operationalStatusFor(p: Participant): { label: string; tagClass: string } {
+  if (!isRequired(p)) return { label: "No check needed", tagClass: "govuk-tag--grey" };
+  if (p.verificationStatus === "not_started" || p.verificationStatus === "request_created")
+    return { label: "Request created", tagClass: "govuk-tag--grey" };
+  if (p.verificationStatus === "needs_attention") return { label: "Additional checks required", tagClass: "govuk-tag--yellow" };
+  return STATUS_DISPLAY[p.verificationStatus];
 }
 
 /** "Not sure" is treated as requiring a check until HM Land Registry decides otherwise. */
@@ -75,6 +126,7 @@ export interface Progress {
   outstanding: number;
   allRequestedComplete: boolean;
   furtherAssurance: number;
+  requiringFurtherAction: number;
 }
 
 export function computeProgress(participants: Participant[]): Progress {
@@ -82,6 +134,9 @@ export function computeProgress(participants: Participant[]): Progress {
   const verified = req.filter((p) => p.verificationStatus === "verified").length;
   const anotherRoute = req.filter((p) => p.verificationStatus === "another_route").length;
   const outstanding = req.length - verified - anotherRoute;
+  const requiringFurtherAction = req.filter(
+    (p) => p.additionalChecksRequired || p.verificationStatus === "needs_attention" || p.verificationStatus === "unable_to_verify",
+  ).length;
   return {
     required: req.length,
     verified,
@@ -89,6 +144,7 @@ export function computeProgress(participants: Participant[]): Progress {
     outstanding,
     allRequestedComplete: req.length > 0 && outstanding === 0,
     furtherAssurance: req.filter((p) => p.additionalChecksRequired).length,
+    requiringFurtherAction,
   };
 }
 
@@ -124,6 +180,34 @@ export function findDuplicate(
   return participants.find(
     (p) =>
       p.id !== excludeId &&
-      ((email && p.email.toLowerCase() === email) || fullName(p).toLowerCase() === name),
+      ((email && p.email.toLowerCase() === email) || (name !== "" && fullName(p).toLowerCase() === name)),
   );
+}
+
+const EVENT_DESCRIPTIONS: Partial<Record<ActivityEvent["eventType"], string>> = {
+  transaction_details_submitted: "Case details saved",
+  operational_case_created: "Operational case created",
+  quick_request_created: "Quick identity-check request sent",
+  person_added: "Person added to case",
+  person_edited: "Person details updated",
+  person_removed: "Person removed from case",
+  verification_route_chosen: "Verification route selected",
+  invitation_sent: "Invitation sent",
+  invitation_resent: "Invitation resent",
+  invitation_opened: "Invitation opened by recipient",
+  identity_verification_started: "Identity verification started",
+  identity_verification_completed: "Identity verification completed",
+  identity_verification_failed: "Identity verification not completed",
+  alternative_route_selected: "Switched to another identity verification route",
+};
+
+export function isCaseStatusEvent(e: ActivityEvent) {
+  return e.eventType in EVENT_DESCRIPTIONS;
+}
+
+export function describeCaseEvent(e: ActivityEvent, participants: Participant[]) {
+  const base = EVENT_DESCRIPTIONS[e.eventType] ?? e.eventType.replace(/_/g, " ");
+  const p = e.participantId ? participants.find((x) => x.id === e.participantId) : undefined;
+  const who = p ? fullName(p) || p.email : "";
+  return who ? `${base} (${who})` : base;
 }

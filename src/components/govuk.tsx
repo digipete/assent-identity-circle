@@ -1,7 +1,7 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
-import { STATUS_DISPLAY } from "@/domain/logic";
-import type { VerificationStatus } from "@/domain/types";
+import { operationalStatusFor, STATUS_DISPLAY } from "@/domain/logic";
+import type { Participant, VerificationStatus } from "@/domain/types";
 
 export interface FieldError {
   field: string;
@@ -215,6 +215,11 @@ export function StatusTag({ status }: { status: VerificationStatus }) {
   return <strong className={`govuk-tag ${s.tagClass}`}>{s.label}</strong>;
 }
 
+export function OperationalStatusTag({ participant }: { participant: Participant }) {
+  const s = operationalStatusFor(participant);
+  return <strong className={`govuk-tag ${s.tagClass}`}>{s.label}</strong>;
+}
+
 export interface SummaryRow {
   key: string;
   value: ReactNode;
@@ -277,9 +282,14 @@ export function Details({ summary, children }: { summary: string; children: Reac
   );
 }
 
-export function BackLink(props: { to: LinkProps["to"]; params?: Record<string, string> | undefined; children?: ReactNode | undefined }) {
+export function BackLink(props: {
+  to: LinkProps["to"];
+  params?: Record<string, string> | undefined;
+  search?: Record<string, unknown> | undefined;
+  children?: ReactNode | undefined;
+}) {
   return (
-    <Link {...({ to: props.to, params: props.params } as unknown as LinkProps)} className="govuk-back-link">
+    <Link {...({ to: props.to, params: props.params, search: props.search } as unknown as LinkProps)} className="govuk-back-link">
       {props.children ?? "Back"}
     </Link>
   );

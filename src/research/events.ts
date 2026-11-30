@@ -7,18 +7,24 @@ export function makeEvent(
   eventType: EventType,
   participantId: string | null = null,
   metadata: ActivityEvent["metadata"] = {},
+  caseId?: string | null,
 ): ActivityEvent {
+  const resolvedCaseId = caseId !== undefined ? caseId : s.activeCaseId;
+  const c = resolvedCaseId ? s.cases.find((x) => x.id === resolvedCaseId) : undefined;
+  const caseParticipants = resolvedCaseId ? s.participants.filter((p) => p.caseId === resolvedCaseId) : s.participants;
   return {
     id: newId(),
-    caseId: s.case?.id ?? null,
+    caseId: resolvedCaseId ?? null,
     participantId,
     eventType,
     timestamp: new Date().toISOString(),
     metadata: {
       scenarioId: s.scenarioId,
       journeyMode: s.journeyMode,
-      participantCount: s.participants.length,
-      selectedRoles: Array.from(new Set(s.participants.flatMap((p) => p.roles))),
+      reference: c?.reference ?? null,
+      initiationRoute: c?.initiationRoute ?? null,
+      participantCount: caseParticipants.length,
+      selectedRoles: Array.from(new Set(caseParticipants.flatMap((p) => p.roles))),
       lastStage: eventType,
       ...metadata,
     },
@@ -30,8 +36,9 @@ export function withEvent(
   eventType: EventType,
   participantId: string | null = null,
   metadata: ActivityEvent["metadata"] = {},
+  caseId?: string | null,
 ): PrototypeState {
-  return { ...s, events: [...s.events, makeEvent(s, eventType, participantId, metadata)] };
+  return { ...s, events: [...s.events, makeEvent(s, eventType, participantId, metadata, caseId)] };
 }
 
 export function eventsToJson(events: ActivityEvent[]) {

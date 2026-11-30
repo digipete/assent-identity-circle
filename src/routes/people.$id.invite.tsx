@@ -2,7 +2,7 @@ import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
 import { BackLink, Main, SummaryList } from "@/components/govuk";
 import { sendInvitation, setFlash } from "@/domain/actions";
 import { fullName, rolesText } from "@/domain/logic";
-import { usePrototype } from "@/domain/store";
+import { getActiveCase, getCaseInvitations, getCaseParticipants, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 
 export const Route = createFileRoute("/people/$id/invite")({
@@ -14,9 +14,10 @@ function InvitePage() {
   const { id } = Route.useParams();
   const s = usePrototype();
   const navigate = useNavigate();
-  const p = s.participants.find((x) => x.id === id);
-  if (!s.case || !p) return <Navigate to="/people" />;
-  const resend = s.invitations.some((i) => i.participantId === id && !i.selfService && i.status !== "cancelled");
+  const c = getActiveCase(s);
+  const p = c ? getCaseParticipants(s, c.id).find((x) => x.id === id) : undefined;
+  if (!c || !p) return <Navigate to="/people" />;
+  const resend = getCaseInvitations(s, c.id).some((i) => i.participantId === id && !i.selfService && i.status !== "cancelled");
 
   return (
     <Main back={<BackLink to="/people/$id" params={{ id }} />}>

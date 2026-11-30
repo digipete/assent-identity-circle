@@ -31,7 +31,8 @@ use the editor.
 
 ## Project rules
 - GOV.UK Frontend CSS is served as a static copy from `public/govuk/` (Vite's CSS pipeline rejects its IE hacks); refresh it from `node_modules/govuk-frontend/dist` when upgrading. Tailwind is not used.
-- All prototype state lives in the browser (`src/domain/store.ts`, localStorage) and pages render inside `<ClientOnly>` to avoid hydration mismatches; no backend.
+- All prototype state lives in the browser as a multi-case store (`src/domain/store.ts`, localStorage, migrating V1 single-case data) and pages render inside `<ClientOnly>` to avoid hydration mismatches; no backend.
+- Public citizen/invitee routes (`/citizen`, `/transfer`, `/people/*`, `/summary`, `/invite/*`) and simulated internal operational routes (`/operational/*`) stay separated in routing and components so real access control can be added later.
 - Identity checks go through the `IdentityVerificationProvider` interface (`src/identity/provider.ts`) so the mock can be swapped for a real One Login integration without UI changes.
 - Status and progress rules live in `src/domain/logic.ts` with tests in `logic.test.ts`.
 - GitHub Pages deploy: `STATIC_EXPORT=1 BASE_PATH=/<repo>/ vite build` prerenders one "/" shell into `dist/client` (copied to 404.html in `.github/workflows/deploy-pages.yml`); all asset/link paths must use `import.meta.env.BASE_URL` so the site works from a sub-folder.

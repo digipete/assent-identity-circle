@@ -1,8 +1,9 @@
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { BackLink, Main } from "@/components/govuk";
 import { PersonForm } from "@/components/PersonForm";
 import { addParticipant, setFlash } from "@/domain/actions";
-import { usePrototype } from "@/domain/store";
+import { fullName } from "@/domain/logic";
+import { getActiveCase, getCaseParticipants, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 
 export const Route = createFileRoute("/people/add")({
@@ -13,16 +14,23 @@ export const Route = createFileRoute("/people/add")({
 function AddPerson() {
   const s = usePrototype();
   const navigate = useNavigate();
-  if (!s.case) return <Navigate to="/transfer" />;
+  const c = getActiveCase(s);
+  if (!c) return <Navigate to="/transfer" />;
+  const participants = getCaseParticipants(s, c.id);
   return (
     <Main back={<BackLink to="/people" />}>
       <PersonForm
-        participants={s.participants}
-        coordinatorTaken={!!s.case.coordinatorParticipantId}
+        participants={participants}
+        coordinatorTaken={!!c.coordinatorParticipantId}
         heading="Add a person involved in the transfer"
         submitLabel="Save and continue"
+        duplicateAction={(dup) => (
+          <Link to="/people/$id/edit" params={{ id: dup.id }} className="govuk-link">
+            Change roles for {fullName(dup) || dup.email}
+          </Link>
+        )}
         onSubmit={(input) => {
-          addParticipant(input);
+          addParticipant(input, c.id);
           setFlash(`${input.firstName} ${input.lastName} has been added`);
           navigate({ to: "/people" });
         }}

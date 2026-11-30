@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Main, Radios } from "@/components/govuk";
+import { Main, Radios, TextInput } from "@/components/govuk";
 import { completeMockVerification, markVerificationStarted } from "@/domain/actions";
+import { fullName } from "@/domain/logic";
 import { usePrototype } from "@/domain/store";
 import type { DocumentType } from "@/domain/types";
 import type { MockScenarioOutcome } from "@/identity/provider";
@@ -18,9 +19,13 @@ function MockOneLogin() {
   const s = usePrototype();
   const navigate = useNavigate();
   const inv = s.invitations.find((i) => i.token === token && i.status !== "cancelled");
+  const p = inv ? s.participants.find((x) => x.id === inv.participantId) : undefined;
+  const missingName = p ? !fullName(p) : false;
   const [outcome, setOutcome] = useState<MockScenarioOutcome>("success");
   const [doc, setDoc] = useState<DocumentType>("passport");
   const [flag, setFlag] = useState(false);
+  const [retFirst, setRetFirst] = useState("");
+  const [retLast, setRetLast] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,7 +56,13 @@ function MockOneLogin() {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          await completeMockVerification(token, { outcome, documentType: doc, flagForAssuranceReview: flag });
+          await completeMockVerification(token, {
+            outcome,
+            documentType: doc,
+            flagForAssuranceReview: flag,
+            ...(retFirst.trim() ? { returnedFirstName: retFirst.trim() } : {}),
+            ...(retLast.trim() ? { returnedLastName: retLast.trim() } : {}),
+          });
           navigate({ to: "/invite/$token/outcome", params: { token }, search: { alt: undefined } });
         }}
       >
@@ -71,6 +82,16 @@ function MockOneLogin() {
         />
         {outcome === "success" && (
           <>
+            {missingName && (
+              <fieldset className="govuk-fieldset">
+                <legend className="govuk-fieldset__legend govuk-fieldset__legend--s">
+                  Name returned in simulated identity result (optional)
+                </legend>
+                <div className="govuk-hint">Leave blank to keep the name as ‘Not yet provided’ in the operational view.</div>
+                <TextInput id="retFirst" label="First name (optional)" value={retFirst} onChange={setRetFirst} widthClass="govuk-!-width-one-half" />
+                <TextInput id="retLast" label="Last name (optional)" value={retLast} onChange={setRetLast} widthClass="govuk-!-width-one-half" />
+              </fieldset>
+            )}
             <Radios
               name="doc"
               legend="Evidence returned in the simulated result"
