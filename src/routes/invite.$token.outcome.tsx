@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { BackLink, Main, SummaryList } from "@/components/govuk";
-import { chooseAlternativeRoute, track } from "@/domain/actions";
+import { chooseAlternativeRoute, completeMockVerification, track } from "@/domain/actions";
 import { formatDate } from "@/domain/logic";
 import { getCaseById, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
@@ -17,6 +18,7 @@ function Outcome() {
   const { alt } = Route.useSearch();
   const s = usePrototype();
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
   const inv = s.invitations.find((i) => i.token === token && i.status !== "cancelled");
   const p = inv && s.participants.find((x) => x.id === inv.participantId);
   const c = inv ? getCaseById(s, inv.caseId) : null;
@@ -114,6 +116,69 @@ function Outcome() {
           application.{p.additionalChecksRequired ? " You may be asked for further evidence." : ""}
         </div>
         {returnLink}
+      </Main>
+    );
+
+  if (p.verificationStatus === "in_person_pending")
+    return (
+      <Main>
+        <h1 className="govuk-heading-l">You need to finish your identity check at a Post Office</h1>
+        <p className="govuk-body">
+          GOV.UK One Login has sent you a customer letter with a barcode. Take your photo ID and that letter to a
+          participating Post Office branch within 16 days to finish proving your identity.
+        </p>
+        <SummaryList
+          rows={[
+            { key: "Complete Post Office visit by", value: p.inPersonDeadline ? formatDate(p.inPersonDeadline) : "Within 16 days" },
+            { key: "How you're proving your identity", value: "GOV.UK One Login (in person at a Post Office)" },
+            { key: "Reference", value: c.reference },
+          ]}
+        />
+        <p className="govuk-body">
+          {self
+            ? "Your status on the people involved list will show as ‘Completing in person’ until your Post Office check is processed."
+            : isOperational
+              ? "HM Land Registry will see that you're completing your identity check in person. Your check will not show as complete until after your Post Office visit is processed."
+              : "The person managing this property transfer will see that you're completing your identity check in person. Your check will not show as complete until after your Post Office visit is processed."}
+        </p>
+        <div className="govuk-inset-text">
+          If you cannot get to a Post Office within 16 days, you can prove your identity another way, for example with a
+          conveyancer or solicitor using form ID1.
+        </div>
+        <div className="govuk-button-group">{offerAlternative}</div>
+        {returnLink}
+        <div className="app-simulation govuk-!-margin-top-6">
+          <p className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Researcher controls – Post Office outcome</p>
+          <p className="govuk-body govuk-!-margin-bottom-3">
+            Simulate what happens once the participant visits the Post Office (or if the 16-day window passes).
+          </p>
+          <div className="govuk-button-group govuk-!-margin-bottom-0">
+            <button
+              type="button"
+              className="govuk-button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await completeMockVerification(token, { outcome: "success", documentType: "passport", flagForAssuranceReview: false });
+                setBusy(false);
+              }}
+            >
+              Simulate Post Office check verified
+            </button>
+            <button
+              type="button"
+              className="govuk-button govuk-button--secondary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await completeMockVerification(token, { outcome: "incomplete", documentType: "not_provided", flagForAssuranceReview: false });
+                setBusy(false);
+              }}
+            >
+              Simulate 16-day window expired
+            </button>
+          </div>
+        </div>
       </Main>
     );
 

@@ -130,9 +130,18 @@ function PeoplePage() {
         <>
           <p className="govuk-body govuk-!-font-weight-bold" aria-live="polite">
             {progressSentence(progress)}
+            {progress.inPersonPending > 0 &&
+              ` ${progress.inPersonPending} ${progress.inPersonPending === 1 ? "person is" : "people are"} completing their check in person at a Post Office.`}
             {progress.anotherRoute > 0 &&
               ` ${progress.anotherRoute} ${progress.anotherRoute === 1 ? "person is" : "people are"} proving their identity another way.`}
           </p>
+          {progress.inPersonPending > 0 && (
+            <div className="govuk-inset-text">
+              Anyone completing their identity check at a Post Office has 16 days to visit a branch with their photo ID.
+              Wait until their check is complete before sending your paper Assent application to HM Land Registry, or
+              switch them to the existing identity verification process (form ID1).
+            </div>
+          )}
           {!coordinator && s.journeyMode === "A" && (
             <div className="govuk-inset-text">
               You have not added yourself. If you need to prove your identity, add yourself and select ‘This is me’.
@@ -163,6 +172,11 @@ function PeoplePage() {
                     <td className="govuk-table__cell">{evidence(p)}</td>
                     <td className="govuk-table__cell">
                       {isRequired(p) ? <StatusTag status={p.verificationStatus} /> : <strong className="govuk-tag govuk-tag--grey">No check needed</strong>}
+                      {p.verificationStatus === "in_person_pending" && p.inPersonDeadline && (
+                        <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
+                          Due by {formatDate(p.inPersonDeadline)}
+                        </span>
+                      )}
                       {p.additionalChecksRequired && <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">Further checks may be needed</span>}
                     </td>
                     <td className="govuk-table__cell">
@@ -194,7 +208,21 @@ function PeoplePage() {
                       { key: "How they will prove their identity", value: routeText(p) },
                       { key: "Identity checked", value: p.verifiedAt ? formatDate(p.verifiedAt) : "Not yet" },
                       { key: "Evidence", value: evidence(p) },
-                      { key: "Status", value: isRequired(p) ? <StatusTag status={p.verificationStatus} /> : "No check needed" },
+                      {
+                        key: "Status",
+                        value: isRequired(p) ? (
+                          <>
+                            <StatusTag status={p.verificationStatus} />
+                            {p.verificationStatus === "in_person_pending" && p.inPersonDeadline && (
+                              <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
+                                Due by {formatDate(p.inPersonDeadline)}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          "No check needed"
+                        ),
+                      },
                     ]}
                   />
                   <Actions p={p} />
@@ -220,7 +248,12 @@ function PeoplePage() {
 }
 
 function Actions({ p }: { p: Participant }) {
-  const invited = p.verificationStatus === "invitation_sent" || p.verificationStatus === "in_progress" || p.verificationStatus === "needs_attention" || p.verificationStatus === "unable_to_verify";
+  const invited =
+    p.verificationStatus === "invitation_sent" ||
+    p.verificationStatus === "in_progress" ||
+    p.verificationStatus === "in_person_pending" ||
+    p.verificationStatus === "needs_attention" ||
+    p.verificationStatus === "unable_to_verify";
   return (
     <ul className="govuk-list govuk-!-margin-bottom-0">
       <li>

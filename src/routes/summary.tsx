@@ -77,7 +77,15 @@ function Summary() {
               <td className="govuk-table__cell">{isRequired(p) ? <StatusTag status={p.verificationStatus} /> : "No check needed"}</td>
               <td className="govuk-table__cell">{p.verifiedAt ? formatDate(p.verifiedAt) : "Not completed"}</td>
               <td className="govuk-table__cell">
-                {p.additionalChecksRequired ? "Yes" : p.verificationRoute === "existing" && isRequired(p) ? "Evidence to be sent with the application" : "None indicated"}
+                {p.additionalChecksRequired
+                  ? "Yes"
+                  : p.verificationStatus === "in_person_pending"
+                    ? p.inPersonDeadline
+                      ? `Waiting for Post Office visit (by ${formatDate(p.inPersonDeadline)})`
+                      : "Waiting for Post Office visit"
+                    : p.verificationRoute === "existing" && isRequired(p)
+                      ? "Evidence to be sent with the application"
+                      : "None indicated"}
               </td>
             </tr>
           ))}

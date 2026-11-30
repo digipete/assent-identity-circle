@@ -56,6 +56,9 @@ function OperationalPersonDetail() {
     { key: "Status", value: <OperationalStatusTag participant={p} /> },
     { key: "Latest result", value: OUTCOME_LABELS[p.verificationOutcome] },
   ];
+  if (p.verificationStatus === "in_person_pending" && p.inPersonDeadline) {
+    rows.push({ key: "Post Office deadline", value: `${formatDate(p.inPersonDeadline)} (16-day window)` });
+  }
   if (p.verifiedAt) rows.push({ key: "Date verified", value: formatDate(p.verifiedAt) });
   if (verified && p.evidenceDocumentType) rows.push({ key: "Evidence category", value: DOCUMENT_LABELS[p.evidenceDocumentType] });
   if (p.assuranceOutcome !== "not_assessed") {
@@ -79,6 +82,13 @@ function OperationalPersonDetail() {
         <div className="govuk-inset-text">
           Identity check completed on {formatDate(p.verifiedAt)}. Changing the person's name or email address will
           require a new identity check.
+        </div>
+      )}
+      {p.verificationStatus === "in_person_pending" && (
+        <div className="govuk-inset-text">
+          This person is completing their GOV.UK One Login identity check in person at a Post Office
+          {p.inPersonDeadline ? ` (due by ${formatDate(p.inPersonDeadline)})` : ""}. They have 16 days to visit a
+          participating branch with their photo ID, or the request can be switched to another identity verification route.
         </div>
       )}
       {p.additionalChecksRequired && (

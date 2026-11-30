@@ -2,7 +2,7 @@ import { identityProvider, type MockSimulation } from "@/identity/provider";
 import { withEvent } from "@/research/events";
 import { buildScenario } from "@/research/scenarios";
 import { newCaseReference, newId, newInvitationToken, newRequestId } from "@/services/ids";
-import { computeProgress, findCaseByReference, findDuplicateEmailInCase, statusForRoute } from "./logic";
+import { addDays, computeProgress, findCaseByReference, findDuplicateEmailInCase, POST_OFFICE_WINDOW_DAYS, statusForRoute } from "./logic";
 import { getActiveCase, getState, setState } from "./store";
 import type {
   AssentIdentityCase,
@@ -181,6 +181,7 @@ export function sendQuickIdentityRequest(input: { reference: string; email: stri
       verificationStatus: "invitation_sent",
       verificationOutcome: "none",
       verifiedAt: null,
+      inPersonDeadline: null,
       evidenceDocumentType: null,
       assuranceOutcome: "not_assessed",
       additionalChecksRequired: false,
@@ -234,6 +235,7 @@ export function addParticipant(input: PersonInput, caseId?: string): string {
       verificationStatus: statusForRoute(input.verificationRoute, "not_started"),
       verificationOutcome: "none",
       verifiedAt: null,
+      inPersonDeadline: null,
       evidenceDocumentType: null,
       assuranceOutcome: "not_assessed",
       additionalChecksRequired: false,
@@ -279,6 +281,7 @@ export function updateParticipant(id: string, input: PersonInput): boolean {
         verificationStatus: "not_started",
         verificationOutcome: "none",
         verifiedAt: null,
+        inPersonDeadline: null,
         evidenceDocumentType: null,
         assuranceOutcome: "not_assessed",
         additionalChecksRequired: false,
@@ -385,7 +388,13 @@ export function markVerificationStarted(token: string) {
     const inv = s.invitations.find((i) => i.token === token);
     if (!inv) return s;
     const existing = s.participants.find((p) => p.id === inv.participantId);
-    if (!existing || existing.verificationStatus === "in_progress" || existing.verificationStatus === "verified") return s;
+    if (
+      !existing ||
+      existing.verificationStatus === "in_progress" ||
+      existing.verificationStatus === "in_person_pending" ||
+      existing.verificationStatus === "verified"
+    )
+      return s;
     const t = now();
     const participants = s.participants.map((p) =>
       p.id === inv.participantId && p.verificationStatus !== "verified"
@@ -409,6 +418,7 @@ export async function completeMockVerification(
     const t = now();
     const statusMap: Record<typeof result.outcome, VerificationStatus> = {
       verified: "verified",
+      post_office_selected: "in_person_pending",
       incomplete: "in_progress",
       unsuccessful: "unable_to_verify",
       declined: "needs_attention",
@@ -418,6 +428,7 @@ export async function completeMockVerification(
     const participants = s.participants.map((p) => {
       if (p.id !== inv.participantId) return p;
       const ok = result.identityVerified;
+      const postOffice = result.outcome === "post_office_selected";
       const firstName = !p.firstName && ok && sim.returnedFirstName?.trim() ? sim.returnedFirstName.trim() : p.firstName;
       const lastName = !p.lastName && ok && sim.returnedLastName?.trim() ? sim.returnedLastName.trim() : p.lastName;
       return {
@@ -428,6 +439,7 @@ export async function completeMockVerification(
         verificationStatus: statusMap[result.outcome],
         verificationOutcome: result.outcome,
         verifiedAt: ok ? t : null,
+        inPersonDeadline: postOffice ? addDays(t, POST_OFFICE_WINDOW_DAYS) : null,
         evidenceDocumentType: ok ? (result.evidenceCategory ?? "not_provided") : null,
         assuranceOutcome: ok ? (result.requiresManualReview ? "further_assurance_needed" : "meets_prototype_threshold") : result.requiresManualReview ? "further_assurance_needed" : "not_assessed",
         additionalChecksRequired: result.requiresManualReview,
@@ -452,9 +464,14 @@ export async function completeMockVerification(
     ];
     const cases = touchCase(s.cases, participants, inv.caseId, t);
     const minutes = Math.round((Date.now() - new Date(inv.sentAt).getTime()) / 60000);
+    const eventType = result.identityVerified
+      ? "identity_verification_completed"
+      : result.outcome === "post_office_selected"
+        ? "post_office_verification_selected"
+        : "identity_verification_failed";
     return withEvent(
       { ...s, cases, participants, invitations, identityChecks },
-      result.identityVerified ? "identity_verification_completed" : "identity_verification_failed",
+      eventType,
       inv.participantId,
       { mockOutcome: sim.outcome, minutesSinceInvitation: minutes, verificationRoute: "one_login", selfService: inv.selfService },
       inv.caseId,
@@ -469,7 +486,7 @@ export function chooseAlternativeRoute(participantId: string, from: "participant
     const t = now();
     const participants = s.participants.map((p) =>
       p.id === participantId && p.verificationStatus !== "verified"
-        ? { ...p, verificationRoute: "existing" as VerificationRoute, verificationStatus: "another_route" as VerificationStatus, updatedAt: t }
+        ? { ...p, verificationRoute: "existing" as VerificationRoute, verificationStatus: "another_route" as VerificationStatus, inPersonDeadline: null, updatedAt: t }
         : p,
     );
     const cases = touchCase(s.cases, participants, target.caseId, t);

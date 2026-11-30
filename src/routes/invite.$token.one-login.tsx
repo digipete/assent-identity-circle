@@ -45,7 +45,7 @@ function MockOneLogin() {
       <p className="govuk-body">In the real service, GOV.UK One Login would:</p>
       <ol className="govuk-list govuk-list--number">
         <li>ask you to sign in, or create an account, with your email address and a security code</li>
-        <li>ask you to prove your identity, for example by scanning photo ID with your phone</li>
+        <li>ask you to prove your identity, for example by scanning photo ID with your phone or visiting a Post Office</li>
         <li>send you back here once you have finished</li>
       </ol>
       <p className="govuk-body">Signing in on its own does not prove your identity.</p>
@@ -74,6 +74,11 @@ function MockOneLogin() {
           onChange={(v) => setOutcome(v as MockScenarioOutcome)}
           options={[
             { value: "success", label: "Identity verification successful" },
+            {
+              value: "post_office",
+              label: "Verify identity in person at a Post Office",
+              hint: "Cannot use the app or chooses in-person verification (16-day window).",
+            },
             { value: "incomplete", label: "Verification attempted but not completed" },
             { value: "unsuccessful", label: "Verification unsuccessful" },
             { value: "declined", label: "User decides not to continue" },

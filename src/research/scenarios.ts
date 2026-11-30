@@ -22,9 +22,11 @@ export const SCENARIOS: ScenarioDefinition[] = [
   { id: "E", name: "Scenario E – Duplicate roles", description: "One person is both executor and beneficiary and appears once with two roles." },
   { id: "F", name: "Scenario F – Assurance exception", description: "Everyone has verified, but one result needs further assurance before the application can rely on it." },
   { id: "G", name: "Scenario G – Multi-case operational & quick requests", description: "Three cases ready for reference lookup: quick request (HMLR-AS1-48219), operational full case (HMLR-AS1-31904), and a citizen case (ASN-7K4P-2M9Q)." },
+  { id: "H", name: "Scenario H – Post Office in-person delay", description: "Two participants verified online and one executor routed to a Post Office with a 16-day window. Test whether the coordinator waits or switches them to form ID1." },
 ];
 
 const daysAgo = (d: number, h = 0) => new Date(Date.now() - d * 86400000 - h * 3600000).toISOString();
+const daysFromNow = (d: number) => new Date(Date.now() + d * 86400000).toISOString();
 
 function makeCase(
   address: AssentIdentityCase["propertyAddress"],
@@ -64,6 +66,7 @@ function person(caseId: string, p: Partial<Participant> & Pick<Participant, "fir
     verificationStatus: "not_started",
     verificationOutcome: "none",
     verifiedAt: null,
+    inPersonDeadline: null,
     evidenceDocumentType: null,
     assuranceOutcome: "not_assessed",
     additionalChecksRequired: false,
@@ -221,6 +224,25 @@ export function buildScenario(id: string, base: PrototypeState): PrototypeState 
     const priya = person(c.id, { firstName: "Priya", lastName: "Shah", email: "priya.shah@example.com", roles: ["beneficiary"], ...verified("other", daysAgo(1), true) });
     participants = [sarah, james, priya];
     invitations = [invite(c.id, james, daysAgo(3), "completed", daysAgo(3), daysAgo(2)), invite(c.id, priya, daysAgo(3), "completed", daysAgo(2), daysAgo(1))];
+  }
+  if (id === "H") {
+    const sarah = person(c.id, { ...coordName, roles: ["executor"], isCoordinator: true, ...verified("passport", daysAgo(4)) });
+    const james = person(c.id, {
+      firstName: "James",
+      lastName: "Mitchell",
+      email: "james.mitchell@example.com",
+      roles: ["executor"],
+      verificationStatus: "in_person_pending",
+      verificationOutcome: "post_office_selected",
+      inPersonDeadline: daysFromNow(12),
+      updatedAt: daysAgo(4),
+    });
+    const priya = person(c.id, { firstName: "Priya", lastName: "Shah", email: "priya.shah@example.com", roles: ["beneficiary"], ...verified("driving_licence", daysAgo(2)) });
+    participants = [sarah, james, priya];
+    invitations = [
+      invite(c.id, james, daysAgo(5), "opened", daysAgo(4)),
+      invite(c.id, priya, daysAgo(4), "completed", daysAgo(3), daysAgo(2)),
+    ];
   }
 
   const coordinator = participants.find((p) => p.isCoordinator);

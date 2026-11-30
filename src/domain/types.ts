@@ -18,6 +18,7 @@ export type VerificationStatus =
   | "request_created"
   | "invitation_sent"
   | "in_progress"
+  | "in_person_pending"
   | "verified"
   | "needs_attention"
   | "unable_to_verify"
@@ -27,6 +28,7 @@ export type VerificationOutcome =
   | "none"
   | "verified"
   | "incomplete"
+  | "post_office_selected"
   | "unsuccessful"
   | "declined"
   | "additional_verification_needed";
@@ -78,6 +80,7 @@ export interface Participant {
   verificationStatus: VerificationStatus;
   verificationOutcome: VerificationOutcome;
   verifiedAt: string | null;
+  inPersonDeadline: string | null;
   evidenceDocumentType: DocumentType | null;
   assuranceOutcome: AssuranceOutcome;
   additionalChecksRequired: boolean;
@@ -129,6 +132,7 @@ export type EventType =
   | "identity_verification_started"
   | "identity_verification_completed"
   | "identity_verification_failed"
+  | "post_office_verification_selected"
   | "alternative_route_selected"
   | "returned_to_coordinator_view"
   | "summary_viewed"

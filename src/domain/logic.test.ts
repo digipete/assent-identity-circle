@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDays,
   computeProgress,
   displayName,
   displayRoles,
@@ -8,6 +9,7 @@ import {
   findDuplicateEmailInCase,
   normaliseReference,
   operationalStatusFor,
+  POST_OFFICE_WINDOW_DAYS,
   progressSentence,
 } from "./logic";
 import type { AssentIdentityCase, Participant } from "./types";
@@ -15,7 +17,7 @@ import type { AssentIdentityCase, Participant } from "./types";
 const base = (o: Partial<Participant>): Participant => ({
   id: Math.random().toString(), requestId: "REQ-1", caseId: "c", initiatedVia: "full", firstName: "A", lastName: "B", email: "a@example.com", roles: ["executor"],
   isCoordinator: false, identityCheckRequired: "yes", verificationRoute: "one_login", verificationStatus: "not_started",
-  verificationOutcome: "none", verifiedAt: null, evidenceDocumentType: null, assuranceOutcome: "not_assessed",
+  verificationOutcome: "none", verifiedAt: null, inPersonDeadline: null, evidenceDocumentType: null, assuranceOutcome: "not_assessed",
   additionalChecksRequired: false, createdAt: "", updatedAt: "", ...o,
 });
 
@@ -45,6 +47,17 @@ describe("progress", () => {
   it("needs attention is not complete", () => {
     expect(computeProgress([base({ verificationStatus: "needs_attention" })]).allRequestedComplete).toBe(false);
   });
+  it("treats Post Office in-person checks as outstanding and not complete", () => {
+    const p = computeProgress([
+      base({ verificationStatus: "verified" }),
+      base({ verificationStatus: "in_person_pending", verificationOutcome: "post_office_selected" }),
+    ]);
+    expect(p.verified).toBe(1);
+    expect(p.inPersonPending).toBe(1);
+    expect(p.outstanding).toBe(1);
+    expect(p.allRequestedComplete).toBe(false);
+    expect(progressSentence(p)).toBe("1 of 2 required identity checks are complete.");
+  });
 });
 
 describe("duplicates", () => {
@@ -73,6 +86,11 @@ describe("reference lookup and operational presentation", () => {
     expect(operationalStatusFor(base({ verificationStatus: "needs_attention" })).label).toBe("Additional checks required");
     expect(operationalStatusFor(base({ verificationStatus: "unable_to_verify" })).label).toBe("Unable to verify");
     expect(operationalStatusFor(base({ verificationStatus: "another_route" })).label).toBe("Using another route");
+    expect(operationalStatusFor(base({ verificationStatus: "in_person_pending" })).label).toBe("Completing in person");
+  });
+  it("calculates the 16-day Post Office deadline", () => {
+    expect(POST_OFFICE_WINDOW_DAYS).toBe(16);
+    expect(addDays("2026-11-01T12:00:00.000Z", POST_OFFICE_WINDOW_DAYS)).toBe("2026-11-17T12:00:00.000Z");
   });
   it("counts requests requiring further action", () => {
     const p = computeProgress([

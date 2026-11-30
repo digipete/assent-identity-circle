@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Details, Main, SummaryList } from "@/components/govuk";
-import { markInvitationOpened } from "@/domain/actions";
-import { fullName, rolesText } from "@/domain/logic";
+import { completeMockVerification, markInvitationOpened } from "@/domain/actions";
+import { formatDate, fullName, rolesText } from "@/domain/logic";
 import { getCaseById, usePrototype } from "@/domain/store";
 import { pageHead } from "@/lib/meta";
 import { InvalidInvitation } from "@/components/InvalidInvitation";
@@ -16,6 +16,7 @@ function InviteLanding() {
   const { token } = Route.useParams();
   const s = usePrototype();
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
   const inv = s.invitations.find((i) => i.token === token && i.status !== "cancelled");
   useEffect(() => {
     if (inv) markInvitationOpened(token);
@@ -41,6 +42,69 @@ function InviteLanding() {
         <p className="govuk-body">You do not need to do anything else for this property transfer.</p>
       </Main>
     );
+
+  if (p.verificationStatus === "in_person_pending") {
+    const postOfficeRows = [
+      ...rows,
+      ...(p.inPersonDeadline ? [{ key: "Complete Post Office visit by", value: formatDate(p.inPersonDeadline) }] : []),
+    ];
+    return (
+      <Main>
+        <h1 className="govuk-heading-l">Finish proving your identity at a Post Office</h1>
+        <p className="govuk-body">
+          You chose to finish your GOV.UK One Login identity check in person at a participating Post Office branch.
+        </p>
+        <p className="govuk-body">
+          Take your photo ID and your GOV.UK One Login customer letter to the Post Office before the deadline. You have
+          up to 16 days to complete your visit.
+        </p>
+        <SummaryList rows={postOfficeRows} />
+        <p className="govuk-body">
+          If you cannot get to a Post Office in time, you can prove your identity another way instead.
+        </p>
+        <div className="govuk-button-group">
+          <Link to="/invite/$token/outcome" params={{ token }} search={{ alt: "1" }} className="govuk-button govuk-button--secondary">
+            Prove my identity another way
+          </Link>
+          <Link to="/invite/$token/one-login" params={{ token }} className="govuk-link">
+            Return to GOV.UK One Login
+          </Link>
+        </div>
+        <div className="app-simulation govuk-!-margin-top-6">
+          <p className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">Researcher controls – Post Office outcome</p>
+          <p className="govuk-body govuk-!-margin-bottom-3">
+            Simulate what happens after the participant visits (or misses) the Post Office.
+          </p>
+          <div className="govuk-button-group govuk-!-margin-bottom-0">
+            <button
+              type="button"
+              className="govuk-button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await completeMockVerification(token, { outcome: "success", documentType: "passport", flagForAssuranceReview: false });
+                navigate({ to: "/invite/$token/outcome", params: { token }, search: { alt: undefined } });
+              }}
+            >
+              Simulate Post Office check verified
+            </button>
+            <button
+              type="button"
+              className="govuk-button govuk-button--secondary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await completeMockVerification(token, { outcome: "incomplete", documentType: "not_provided", flagForAssuranceReview: false });
+                navigate({ to: "/invite/$token/outcome", params: { token }, search: { alt: undefined } });
+              }}
+            >
+              Simulate 16-day window expired
+            </button>
+          </div>
+        </div>
+      </Main>
+    );
+  }
 
   return (
     <Main>

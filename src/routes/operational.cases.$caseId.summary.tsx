@@ -93,7 +93,15 @@ function OperationalSummary() {
               <td className="govuk-table__cell"><OperationalStatusTag participant={p} /></td>
               <td className="govuk-table__cell">{p.verifiedAt ? formatDate(p.verifiedAt) : "Not completed"}</td>
               <td className="govuk-table__cell">
-                {p.additionalChecksRequired ? "Further assurance needed" : p.verificationRoute === "existing" && isRequired(p) ? "Paper evidence expected" : "None indicated"}
+                {p.additionalChecksRequired
+                  ? "Further assurance needed"
+                  : p.verificationStatus === "in_person_pending"
+                    ? p.inPersonDeadline
+                      ? `Waiting for Post Office visit (by ${formatDate(p.inPersonDeadline)})`
+                      : "Waiting for Post Office visit"
+                    : p.verificationRoute === "existing" && isRequired(p)
+                      ? "Paper evidence expected"
+                      : "None indicated"}
               </td>
             </tr>
           ))}

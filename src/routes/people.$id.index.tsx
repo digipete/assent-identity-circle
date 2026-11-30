@@ -49,6 +49,8 @@ function PersonDetails() {
     { key: "Status", value: required ? <StatusTag status={p.verificationStatus} /> : "No check needed" },
     { key: "Latest result", value: OUTCOME_LABELS[p.verificationOutcome] },
   ];
+  if (p.verificationStatus === "in_person_pending" && p.inPersonDeadline)
+    rows.push({ key: "Post Office deadline", value: `${formatDate(p.inPersonDeadline)} (16-day window)` });
   if (p.verifiedAt) rows.push({ key: "Identity checked", value: formatDate(p.verifiedAt) });
   if (verified && p.evidenceDocumentType) rows.push({ key: "Evidence used", value: DOCUMENT_LABELS[p.evidenceDocumentType] });
   if (p.assuranceOutcome !== "not_assessed")
@@ -73,6 +75,14 @@ function PersonDetails() {
         <div className="govuk-inset-text">
           {fullName(p)} completed their identity check on {formatDate(p.verifiedAt)}. If you change their name or email
           address, they will need to complete a new check.
+        </div>
+      )}
+      {p.verificationStatus === "in_person_pending" && (
+        <div className="govuk-inset-text">
+          {p.firstName} is completing their GOV.UK One Login check in person at a Post Office
+          {p.inPersonDeadline ? ` and has until ${formatDate(p.inPersonDeadline)} (16 days)` : " within a 16-day window"} to
+          visit a participating branch with their photo ID. Wait until their check is complete before sending your paper
+          Assent application to HM Land Registry, or use the option below to switch them to form ID1.
         </div>
       )}
       {p.additionalChecksRequired && (

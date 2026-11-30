@@ -52,6 +52,7 @@ function hydrate(raw: unknown): PrototypeState {
     ...p,
     requestId: p.requestId ?? `REQ-LEG-${String(idx + 1).padStart(4, "0")}`,
     initiatedVia: p.initiatedVia ?? "full",
+    inPersonDeadline: p.inPersonDeadline ?? null,
   }));
   const activeCaseId =
     data.activeCaseId && cases.some((c) => c.id === data.activeCaseId)

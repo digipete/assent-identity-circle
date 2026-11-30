@@ -107,6 +107,13 @@ function OperationalCasePage() {
             </p>
           )}
           <SummaryList rows={summaryRows} />
+          {progress.inPersonPending > 0 && (
+            <div className="govuk-inset-text">
+              {progress.inPersonPending === 1 ? "1 person is" : `${progress.inPersonPending} people are`} completing
+              their GOV.UK One Login identity check in person at a Post Office. Participants have 16 days to visit a
+              participating branch before the check expires.
+            </div>
+          )}
         </div>
       </div>
 
@@ -149,6 +156,11 @@ function OperationalCasePage() {
                     <td className="govuk-table__cell">{routeLabel(p)}</td>
                     <td className="govuk-table__cell">
                       <OperationalStatusTag participant={p} />
+                      {p.verificationStatus === "in_person_pending" && p.inPersonDeadline && (
+                        <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
+                          Due by {formatDate(p.inPersonDeadline)}
+                        </span>
+                      )}
                       {p.additionalChecksRequired && (
                         <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
                           Further review required
@@ -184,7 +196,19 @@ function OperationalCasePage() {
                       { key: "Email", value: p.email },
                       { key: "Role", value: displayRoles(p.roles) },
                       { key: "Verification route", value: routeLabel(p) },
-                      { key: "Status", value: <OperationalStatusTag participant={p} /> },
+                      {
+                        key: "Status",
+                        value: (
+                          <>
+                            <OperationalStatusTag participant={p} />
+                            {p.verificationStatus === "in_person_pending" && p.inPersonDeadline && (
+                              <span className="govuk-body-s govuk-!-display-block govuk-!-margin-top-1 govuk-!-margin-bottom-0">
+                                Due by {formatDate(p.inPersonDeadline)}
+                              </span>
+                            )}
+                          </>
+                        ),
+                      },
                       { key: "Date verified", value: p.verifiedAt ? formatDate(p.verifiedAt) : "Not yet" },
                     ]}
                   />

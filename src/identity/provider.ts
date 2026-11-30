@@ -25,7 +25,13 @@ export interface IdentityVerificationProvider {
   verify(request: VerificationRequest, simulation: MockSimulation): Promise<VerificationResult>;
 }
 
-export type MockScenarioOutcome = "success" | "incomplete" | "unsuccessful" | "declined" | "additional_needed";
+export type MockScenarioOutcome =
+  | "success"
+  | "post_office"
+  | "incomplete"
+  | "unsuccessful"
+  | "declined"
+  | "additional_needed";
 
 export interface MockSimulation {
   outcome: MockScenarioOutcome;
@@ -51,6 +57,17 @@ export class MockOneLoginProvider implements IdentityVerificationProvider {
           returnedConfidenceLevel: "P2",
           evidenceCategory: sim.documentType === "not_provided" ? null : sim.documentType,
           requiresManualReview: sim.flagForAssuranceReview,
+        };
+      case "post_office":
+        // User signed in and was routed to in-person verification at a Post Office (16-day window).
+        return {
+          authenticated: true,
+          identityVerified: false,
+          outcome: "post_office_selected",
+          providerSubjectReference: mockSubject(),
+          returnedConfidenceLevel: null,
+          evidenceCategory: null,
+          requiresManualReview: false,
         };
       case "incomplete":
         // Signed in, but the identity part was not finished.

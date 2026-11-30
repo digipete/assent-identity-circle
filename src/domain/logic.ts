@@ -31,6 +31,7 @@ export const STATUS_DISPLAY: Record<VerificationStatus, { label: string; tagClas
   request_created: { label: "Request created", tagClass: "govuk-tag--grey" },
   invitation_sent: { label: "Invitation sent", tagClass: "govuk-tag--blue" },
   in_progress: { label: "In progress", tagClass: "govuk-tag--light-blue" },
+  in_person_pending: { label: "Completing in person", tagClass: "govuk-tag--light-blue" },
   verified: { label: "Verified", tagClass: "govuk-tag--green" },
   needs_attention: { label: "Needs attention", tagClass: "govuk-tag--yellow" },
   unable_to_verify: { label: "Unable to verify", tagClass: "govuk-tag--red" },
@@ -52,10 +53,17 @@ export const OUTCOME_LABELS: Record<VerificationOutcome, string> = {
   none: "No result yet",
   verified: "Identity check completed",
   incomplete: "Started but not completed",
+  post_office_selected: "Completing identity check at a Post Office",
   unsuccessful: "Identity could not be confirmed",
   declined: "Chose not to continue",
   additional_verification_needed: "More information needed to confirm identity",
 };
+
+export const POST_OFFICE_WINDOW_DAYS = 16;
+
+export function addDays(iso: string, days: number) {
+  return new Date(new Date(iso).getTime() + days * 86400000).toISOString();
+}
 
 export const DOCUMENT_LABELS: Record<DocumentType, string> = {
   passport: "Passport",
@@ -123,6 +131,7 @@ export interface Progress {
   required: number;
   verified: number;
   anotherRoute: number;
+  inPersonPending: number;
   outstanding: number;
   allRequestedComplete: boolean;
   furtherAssurance: number;
@@ -133,6 +142,7 @@ export function computeProgress(participants: Participant[]): Progress {
   const req = participants.filter(isRequired);
   const verified = req.filter((p) => p.verificationStatus === "verified").length;
   const anotherRoute = req.filter((p) => p.verificationStatus === "another_route").length;
+  const inPersonPending = req.filter((p) => p.verificationStatus === "in_person_pending").length;
   const outstanding = req.length - verified - anotherRoute;
   const requiringFurtherAction = req.filter(
     (p) => p.additionalChecksRequired || p.verificationStatus === "needs_attention" || p.verificationStatus === "unable_to_verify",
@@ -141,6 +151,7 @@ export function computeProgress(participants: Participant[]): Progress {
     required: req.length,
     verified,
     anotherRoute,
+    inPersonPending,
     outstanding,
     allRequestedComplete: req.length > 0 && outstanding === 0,
     furtherAssurance: req.filter((p) => p.additionalChecksRequired).length,
@@ -198,6 +209,7 @@ const EVENT_DESCRIPTIONS: Partial<Record<ActivityEvent["eventType"], string>> = 
   identity_verification_started: "Identity verification started",
   identity_verification_completed: "Identity verification completed",
   identity_verification_failed: "Identity verification not completed",
+  post_office_verification_selected: "Completing identity check in person at a Post Office",
   alternative_route_selected: "Switched to another identity verification route",
 };
 
