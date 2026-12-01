@@ -95,6 +95,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isInvitee = pathname.startsWith("/invite/");
+  const isOneLogin = /^\/invite\/[^/]+\/one-login\/?$/.test(pathname);
   const isOperational = pathname.startsWith("/operational");
   const isResearch = pathname.startsWith("/research");
   const isEntry = pathname === "/";
@@ -104,66 +105,77 @@ function RootComponent() {
       <a href="#main-content" className="govuk-skip-link">
         Skip to main content
       </a>
-      <header className="govuk-header" role="banner">
+      <header className={`govuk-header${isOneLogin ? " app-onelogin-header" : ""}`} role="banner">
         <div className="govuk-header__container govuk-width-container">
           <div className="govuk-header__logo">
-            <span className="govuk-header__link govuk-header__link--homepage app-header-org">HM Land Registry</span>
+            <span className="govuk-header__link govuk-header__link--homepage app-header-org">
+              {isOneLogin ? "GOV.UK" : "HM Land Registry"}
+            </span>
           </div>
+          {isOneLogin && (
+            <div className="govuk-header__content">
+              <span className="govuk-header__service-name">GOV.UK One Login</span>
+            </div>
+          )}
         </div>
       </header>
-      <section className="govuk-service-navigation" aria-label="Service information">
-        <div className="govuk-width-container">
-          <div className="govuk-service-navigation__container">
-            <span className="govuk-service-navigation__service-name">
-              {isInvitee || isEntry ? (
-                <span className="govuk-service-navigation__text">Check identities for an Assent application</span>
-              ) : isOperational ? (
-                <Link to="/operational" className="govuk-service-navigation__link">
-                  Assent identity verification
-                </Link>
-              ) : (
-                <Link to="/citizen" className="govuk-service-navigation__link">
-                  Check identities for an Assent application
-                </Link>
+      {!isOneLogin && (
+        <section className="govuk-service-navigation" aria-label="Service information">
+          <div className="govuk-width-container">
+            <div className="govuk-service-navigation__container">
+              <span className="govuk-service-navigation__service-name">
+                {isInvitee || isEntry ? (
+                  <span className="govuk-service-navigation__text">Check identities for an Assent application</span>
+                ) : isOperational ? (
+                  <Link to="/operational" className="govuk-service-navigation__link">
+                    Assent identity verification
+                  </Link>
+                ) : (
+                  <Link to="/citizen" className="govuk-service-navigation__link">
+                    Check identities for an Assent application
+                  </Link>
+                )}
+              </span>
+              {isOperational && (
+                <nav className="govuk-service-navigation__wrapper" aria-label="Operational navigation">
+                  <ul className="govuk-service-navigation__list">
+                    <li className="govuk-service-navigation__item">
+                      <Link to="/operational" className="govuk-service-navigation__link">
+                        Operational home
+                      </Link>
+                    </li>
+                    <li className="govuk-service-navigation__item">
+                      <Link to="/operational/find" className="govuk-service-navigation__link">
+                        Find a case
+                      </Link>
+                    </li>
+                    <li className="govuk-service-navigation__item">
+                      <Link to="/operational/quick-request" className="govuk-service-navigation__link">
+                        Quick request
+                      </Link>
+                    </li>
+                    <li className="govuk-service-navigation__item">
+                      <Link to="/" className="govuk-service-navigation__link">
+                        Switch role
+                      </Link>
+                    </li>
+                  </ul>
+                </nav>
               )}
-            </span>
-            {isOperational && (
-              <nav className="govuk-service-navigation__wrapper" aria-label="Operational navigation">
-                <ul className="govuk-service-navigation__list">
-                  <li className="govuk-service-navigation__item">
-                    <Link to="/operational" className="govuk-service-navigation__link">
-                      Operational home
-                    </Link>
-                  </li>
-                  <li className="govuk-service-navigation__item">
-                    <Link to="/operational/find" className="govuk-service-navigation__link">
-                      Find a case
-                    </Link>
-                  </li>
-                  <li className="govuk-service-navigation__item">
-                    <Link to="/operational/quick-request" className="govuk-service-navigation__link">
-                      Quick request
-                    </Link>
-                  </li>
-                  <li className="govuk-service-navigation__item">
-                    <Link to="/" className="govuk-service-navigation__link">
-                      Switch role
-                    </Link>
-                  </li>
-                </ul>
-              </nav>
-            )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <div className="govuk-width-container">
         <div className="govuk-phase-banner">
           <p className="govuk-phase-banner__content">
-            <strong className="govuk-tag govuk-phase-banner__content__tag">{isOperational ? "Prototype" : "Beta"}</strong>
+            <strong className="govuk-tag govuk-phase-banner__content__tag">{isOperational || isOneLogin ? "Prototype" : "Beta"}</strong>
             <span className="govuk-phase-banner__text">
-              {isOperational
-                ? "Simulated HM Land Registry operational view for research. This is not real staff authentication. Identity checks are simulated and no real emails are sent."
-                : "This is a research prototype. Identity checks are simulated and no real emails are sent."}
+              {isOneLogin
+                ? "Simulated GOV.UK One Login journey for user research. No real sign-in, SMS or identity check takes place."
+                : isOperational
+                  ? "Simulated HM Land Registry operational view for research. This is not real staff authentication. Identity checks are simulated and no real emails are sent."
+                  : "This is a research prototype. Identity checks are simulated and no real emails are sent."}
             </span>
           </p>
         </div>

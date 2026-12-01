@@ -111,6 +111,10 @@ function Outcome() {
               : "The person managing this property transfer can now see that your identity check is complete."}
         </p>
         <p className="govuk-body">You do not need to prove anyone else's identity.</p>
+        <p className="govuk-body-s">
+          You have been signed out of GOV.UK One Login on this device so another person can safely complete their own
+          identity check.
+        </p>
         <div className="govuk-inset-text">
           HM Land Registry will decide whether this meets its identity evidence requirements when it receives the Assent
           application.{p.additionalChecksRequired ? " You may be asked for further evidence." : ""}
@@ -145,6 +149,10 @@ function Outcome() {
           If you cannot get to a Post Office within 16 days, you can prove your identity another way, for example with a
           conveyancer or solicitor using form ID1.
         </div>
+        <p className="govuk-body-s">
+          You have been signed out of GOV.UK One Login on this device so another person can safely complete their own
+          identity check.
+        </p>
         <div className="govuk-button-group">{offerAlternative}</div>
         {returnLink}
         <div className="app-simulation govuk-!-margin-top-6">

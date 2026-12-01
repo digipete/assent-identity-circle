@@ -413,7 +413,19 @@ export async function completeMockVerification(
   const s0 = getState();
   const inv = s0.invitations.find((i) => i.token === token);
   if (!inv) return;
-  const result = await identityProvider.verify({ participantId: inv.participantId, requestedConfidenceLevel: "P2" }, sim);
+  const currentPerson = s0.participants.find((x) => x.id === inv.participantId);
+  const reqFirst = sim.returnedFirstName?.trim() || currentPerson?.firstName || "";
+  const reqLast = sim.returnedLastName?.trim() || currentPerson?.lastName || "";
+  const result = await identityProvider.verify(
+    {
+      participantId: inv.participantId,
+      requestedConfidenceLevel: "P2",
+      firstName: reqFirst,
+      lastName: reqLast,
+      email: sim.signedInEmail?.trim() || currentPerson?.email || "",
+    },
+    sim,
+  );
   setState((s) => {
     const t = now();
     const statusMap: Record<typeof result.outcome, VerificationStatus> = {
@@ -460,6 +472,11 @@ export async function completeMockVerification(
         checkedAt: t,
         evidenceCategory: result.evidenceCategory,
         requiresManualReview: result.requiresManualReview,
+        verifiableCredential: result.verifiableCredential,
+        returnCodes: result.returnCodes,
+        signedInEmail: sim.signedInEmail?.trim() || currentPerson?.email || null,
+        provingMethod: result.provingMethod,
+        sessionClearedAt: result.sessionClearedAt,
       },
     ];
     const cases = touchCase(s.cases, participants, inv.caseId, t);

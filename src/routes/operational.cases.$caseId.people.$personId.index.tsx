@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { BackLink, Main, NotificationBanner, OperationalStatusTag, SummaryList, useFlash, WarningText } from "@/components/govuk";
+import { CredentialInspector } from "@/components/CredentialInspector";
 import { chooseAlternativeRoute, setFlash } from "@/domain/actions";
 import {
   displayName,
@@ -33,6 +34,7 @@ function OperationalPersonDetail() {
   if (!c || !p) return <Navigate to="/operational/cases/$caseId" params={{ caseId }} />;
 
   const invitation = [...getCaseInvitations(s, c.id)].reverse().find((i) => i.participantId === p.id && !i.selfService && i.status !== "cancelled");
+  const latestCheck = [...s.identityChecks].reverse().find((chk) => chk.participantId === p.id);
   const required = isRequired(p);
   const verified = p.verificationStatus === "verified";
   const onlineRoute = p.verificationRoute !== "existing";
@@ -99,6 +101,8 @@ function OperationalPersonDetail() {
       )}
 
       <SummaryList rows={rows} />
+
+      <CredentialInspector check={latestCheck} participant={p} />
 
       {required && !verified && onlineRoute && (
         <div className="govuk-button-group">

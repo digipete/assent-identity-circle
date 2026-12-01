@@ -100,6 +100,55 @@ export interface Invitation {
   completedAt: string | null;
 }
 
+export interface OneLoginNamePart {
+  type: "GivenName" | "FamilyName";
+  value: string;
+}
+
+export interface OneLoginAddress {
+  uprn: number;
+  buildingNumber: string;
+  streetName: string;
+  addressLocality: string;
+  postalCode: string;
+  addressCountry: string;
+  validFrom: string;
+}
+
+export interface OneLoginEvidence {
+  type: "IdentityCheck";
+  strengthScore: number;
+  validityScore: number;
+  verificationScore: number;
+  activityHistoryScore: number;
+  checkDetails: Array<{ checkMethod: string; identityCheckPolicy?: string }>;
+  ci?: string[];
+}
+
+export interface OneLoginVerifiableCredential {
+  sub: string;
+  vot: "P0" | "P2";
+  vtm: string;
+  iat: number;
+  iss: string;
+  vc: {
+    type: ["VerifiableCredential", "IdentityCheckCredential"];
+    credentialSubject: {
+      name: Array<{ nameParts: OneLoginNamePart[] }>;
+      birthDate: Array<{ value: string }>;
+    };
+    evidence: OneLoginEvidence[];
+  };
+  address: OneLoginAddress[];
+}
+
+export interface OneLoginReturnCode {
+  code: string;
+  description: string;
+}
+
+export type OneLoginProvingMethod = "id_check_app" | "post_office";
+
 export interface IdentityCheck {
   id: string;
   participantId: string;
@@ -111,6 +160,11 @@ export interface IdentityCheck {
   checkedAt: string;
   evidenceCategory: DocumentType | null;
   requiresManualReview: boolean;
+  verifiableCredential?: OneLoginVerifiableCredential | null;
+  returnCodes?: OneLoginReturnCode[];
+  signedInEmail?: string | null;
+  provingMethod?: OneLoginProvingMethod | null;
+  sessionClearedAt?: string | null;
 }
 
 export type EventType =

@@ -13,6 +13,7 @@ import {
   progressSentence,
 } from "./logic";
 import type { AssentIdentityCase, Participant } from "./types";
+import { MockOneLoginProvider } from "@/identity/provider";
 
 const base = (o: Partial<Participant>): Participant => ({
   id: Math.random().toString(), requestId: "REQ-1", caseId: "c", initiatedVia: "full", firstName: "A", lastName: "B", email: "a@example.com", roles: ["executor"],
@@ -99,5 +100,48 @@ describe("reference lookup and operational presentation", () => {
       base({ verificationStatus: "unable_to_verify" }),
     ]);
     expect(p.requiringFurtherAction).toBe(2);
+  });
+});
+
+describe("MockOneLoginProvider W3C Verifiable Credential & return codes", () => {
+  const provider = new MockOneLoginProvider();
+
+  it("returns a P2 W3C Verifiable Credential with empty returnCodes on clean success", async () => {
+    const res = await provider.verify(
+      { participantId: "p-1", requestedConfidenceLevel: "P2", firstName: "Sarah", lastName: "Thompson" },
+      { outcome: "success", documentType: "passport", flagForAssuranceReview: false, provingMethod: "id_check_app" },
+    );
+    expect(res.identityVerified).toBe(true);
+    expect(res.returnedConfidenceLevel).toBe("P2");
+    expect(res.returnCodes).toEqual([]);
+    expect(res.verifiableCredential?.vot).toBe("P2");
+    expect(res.verifiableCredential?.vc.credentialSubject.name[0]?.nameParts).toEqual([
+      { type: "GivenName", value: "Sarah" },
+      { type: "FamilyName", value: "Thompson" },
+    ]);
+    expect(res.verifiableCredential?.address[0]?.uprn).toBeGreaterThan(0);
+    expect(res.sessionClearedAt).toBeTruthy();
+  });
+
+  it("returns P2 with a populated returnCode when flagged for further assurance", async () => {
+    const res = await provider.verify(
+      { participantId: "p-2", requestedConfidenceLevel: "P2", firstName: "Priya", lastName: "Shah" },
+      { outcome: "success", documentType: "other", flagForAssuranceReview: true },
+    );
+    expect(res.returnedConfidenceLevel).toBe("P2");
+    expect(res.requiresManualReview).toBe(true);
+    expect(res.returnCodes.length).toBe(1);
+    expect(res.returnCodes[0]?.code).toBe("T");
+  });
+
+  it("returns P0 (not P1) with returnCode D when additional verification is needed", async () => {
+    const res = await provider.verify(
+      { participantId: "p-3", requestedConfidenceLevel: "P2", firstName: "Aisha", lastName: "Khan" },
+      { outcome: "additional_needed", documentType: "not_provided", flagForAssuranceReview: false },
+    );
+    expect(res.identityVerified).toBe(false);
+    expect(res.returnedConfidenceLevel).toBe("P0");
+    expect(res.verifiableCredential).toBeNull();
+    expect(res.returnCodes[0]?.code).toBe("D");
   });
 });

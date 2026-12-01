@@ -1,10 +1,12 @@
 import type {
   ActivityEvent,
   AssentIdentityCase,
+  IdentityCheck,
   Invitation,
   Participant,
   PrototypeState,
 } from "@/domain/types";
+import { buildSeededIdentityCheck } from "@/identity/provider";
 import { newCaseReference, newId, newInvitationToken, newRequestId } from "@/services/ids";
 
 export interface ScenarioDefinition {
@@ -91,6 +93,12 @@ function invite(caseId: string, p: Participant, sentAt: string, status: Invitati
   return { id: newId(), caseId, participantId: p.id, token: newInvitationToken(), status, selfService: false, sentAt, openedAt, completedAt };
 }
 
+function seedChecks(participants: Participant[]): IdentityCheck[] {
+  return participants
+    .map((p) => buildSeededIdentityCheck(p, newId()))
+    .filter((c): c is IdentityCheck => c !== null);
+}
+
 const ADDRESSES = {
   oak: { line1: "14 Oakfield Road", line2: "", town: "Harrogate", postcode: "HG1 4PL" },
   mill: { line1: "3 Mill Lane Cottages", line2: "Little Bramford", town: "Ipswich", postcode: "IP8 2QT" },
@@ -166,20 +174,21 @@ export function buildScenario(id: string, base: PrototypeState): PrototypeState 
       { id: newId(), caseId: opCase.id, participantId: op3.id, eventType: "identity_verification_failed", timestamp: daysAgo(1), metadata: { scenarioId: "G", reference: opCase.reference } },
     ];
 
+    const gParticipants = [q1, q2, op1, op2, op3, c1, c2];
     return {
       ...keep,
       events: [...base.events, ...seededEvents],
       scenarioId: "G",
       cases: [quickCase, opCase, citCase],
       activeCaseId: citCase.id,
-      participants: [q1, q2, op1, op2, op3, c1, c2],
+      participants: gParticipants,
       invitations: [
         invite(quickCase.id, q1, daysAgo(2)),
         invite(quickCase.id, q2, daysAgo(2), "completed", daysAgo(1), daysAgo(0, 4)),
         invite(opCase.id, op2, daysAgo(2)),
         invite(opCase.id, op3, daysAgo(3), "opened", daysAgo(1)),
       ],
-      identityChecks: [],
+      identityChecks: seedChecks(gParticipants),
     };
   }
 
@@ -254,6 +263,6 @@ export function buildScenario(id: string, base: PrototypeState): PrototypeState 
     activeCaseId: builtCase.id,
     participants,
     invitations,
-    identityChecks: [],
+    identityChecks: seedChecks(participants),
   };
 }

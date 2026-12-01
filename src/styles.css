@@ -81,6 +81,92 @@ body,
   word-break: break-all;
 }
 
+.app-onelogin-header {
+  background: #0b0c0c;
+  border-bottom: 10px solid #1d70b8;
+}
+
+.app-onelogin-header .govuk-header__container {
+  border-bottom: 0;
+}
+
+.app-onelogin-header .govuk-header__service-name {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.app-tag-wide {
+  max-width: none;
+}
+
+.app-qr-box {
+  display: block;
+  border: 2px solid #0b0c0c;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.app-barcode-box {
+  display: inline-block;
+  border: 2px solid #0b0c0c;
+  padding: 16px 20px;
+  background: #ffffff;
+  margin-bottom: 24px;
+}
+
+.app-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-bottom: 1px solid #b1b4b6;
+  margin-bottom: 0;
+}
+
+.app-tabs__tab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: #f3f2f1;
+  color: #0b0c0c;
+  font-size: 1rem;
+  line-height: 1.25;
+  padding: 10px 16px;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.app-tabs__tab--selected {
+  background: #ffffff;
+  border-color: #b1b4b6;
+  font-weight: 700;
+  padding-bottom: 11px;
+}
+
+.app-tabs__tab:focus-visible {
+  outline: 3px solid #ffdd00;
+  background: #ffdd00;
+}
+
+.app-tabs__panel {
+  border: 1px solid #b1b4b6;
+  border-top: 0;
+  padding: 20px;
+  margin-bottom: 30px;
+  background: #ffffff;
+}
+
+.app-json-pre {
+  font-family: monospace;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  background: #f3f2f1;
+  border: 1px solid #b1b4b6;
+  padding: 15px;
+  overflow-x: auto;
+  margin-top: 0;
+  margin-bottom: 15px;
+}
+
 @media print {
   .app-no-print,
   .govuk-header,
